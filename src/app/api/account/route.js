@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, unauthorized } from "@/lib/currentUser";
 import { getStripe } from "@/lib/stripe";
+import { isAuthDisabled } from "@/lib/authBypass";
 
 // Kirjautuneen käyttäjän perustiedot käyttöliittymälle.
 export async function GET() {
@@ -19,6 +20,10 @@ export async function GET() {
 
 // Poistaa käyttäjän. Treenit, ennätykset, käyttötapahtumat ja palautteet poistuvat mukana (onDelete: Cascade).
 export async function DELETE(request) {
+  // Ilman kirjautumista kuka tahansa linkin tietävä voisi poistaa kiinteän käyttäjän datan.
+  if (isAuthDisabled()) {
+    return NextResponse.json({ error: "Tilin poisto ei ole käytössä, kun kirjautuminen on pois päältä." }, { status: 403 });
+  }
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();
