@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getCurrentUser, unauthorized } from "@/lib/currentUser";
 
 export async function GET() {
   try {
     const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
+    if (!user) return unauthorized();
 
     const records = await prisma.personalRecord.findMany({
       where: { userId: user.id },
@@ -27,7 +27,7 @@ export async function GET() {
 export async function POST(request) {
   try {
     const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
+    if (!user) return unauthorized();
 
     const body = await request.json();
 

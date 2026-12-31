@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiFetch } from "@/lib/apiFetch";
 
 export default function TilausPage() {
   const [loading, setLoading] = useState(false);
@@ -10,7 +11,7 @@ export default function TilausPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/stripe/checkout", { method: "POST" });
+      const res = await apiFetch("/api/stripe/checkout", { method: "POST" });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || "Tuntematon virhe");
       window.location.href = data.url;

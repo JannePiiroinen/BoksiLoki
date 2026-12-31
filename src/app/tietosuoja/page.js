@@ -15,6 +15,18 @@ const sections = [
     title: "2. Mitä tietoja keräämme",
     blocks: [
       {
+        heading: "Tilin tiedot",
+        bullets: [
+          "Nimi ja sähköpostiosoite, jotka saamme Googlelta kun kirjaudut (emme saa salasanaasi)",
+          "Tilin luontiaika ja tieto tekoälytoimintojen käyttökerroista käyttörajojen seurantaa varten",
+          "Kirjautumisen ylläpitoon tarvittava välttämätön eväste, joka sisältää vain käyttäjätunnisteen",
+        ],
+      },
+      {
+        heading: "Palaute",
+        bullets: ["Lähettämäsi palautteen teksti, lähetysaika ja näkymä, josta lähetit sen"],
+      },
+      {
         heading: "Treenidata jonka syötät itse",
         bullets: ["Treenien kuvaukset, tulokset, päivämäärät", "Henkilökohtaiset ennätykset (liikkeen nimi, päivämäärä, kilomäärä)"],
       },
@@ -30,7 +42,7 @@ const sections = [
       },
       {
         text:
-          "Suostumus kysytään erillisellä valintaruudulla aina kun syötät terveysmittareita, etkä voi tallentaa niitä ilman rastitusta. Koska sovelluksessa ei tällä hetkellä ole kirjautumista, suostumus ja sen antopäivä tallennetaan paikallisesti omaan selaimeesi — et voi antaa suostumusta toisen puolesta, eikä se siirry laitteiden välillä. Voit peruuttaa suostumuksen milloin tahansa poistamalla rastin.",
+          "Suostumus kysytään erillisellä valintaruudulla, eikä terveysmittareita voi syöttää tai tallentaa ilman sitä. Suostumus ja sen antoaika tallennetaan tilillesi. Voit peruuttaa suostumuksen milloin tahansa sovelluksen asetuksissa: tällöin kentät piilotetaan, eikä aiemmin tallennettuja mittareita enää lähetetä tekoälyn käsiteltäväksi. Aiemmin tallennetut mittarit säilyvät, kunnes poistat merkinnät tai tilisi.",
       },
     ],
   },
@@ -47,11 +59,12 @@ const sections = [
     paragraphs: [
       {
         text:
-          "Käytämme seuraavia palveluntarjoajia tietojen käsittelyssä. Molemmilla on oma tietosuojakäytäntönsä, ja niiden kanssa on sovittu tietojenkäsittelystä (DPA):",
+          "Käytämme seuraavia palveluntarjoajia tietojen käsittelyssä. Kaikilla on oma tietosuojakäytäntönsä, ja niiden kanssa on sovittu tietojenkäsittelystä (DPA):",
       },
     ],
     bullets: [
       "Neon (EU, Frankfurt) — tietokannan hosting, jossa treeni- ja käyttäjädata säilytetään salattuna. Myös sovelluksen palvelinfunktiot (Vercel) ajetaan Frankfurtissa.",
+      "Google (kirjautuminen) — vahvistaa henkilöllisyytesi ja välittää meille nimesi ja sähköpostiosoitteesi. Treenidataa ei lähetetä Googlelle.",
       "Anthropic (Yhdysvallat) — käsittelee syöttämääsi treenidataa tuottaakseen tekoälypohjaisia treeniehdotuksia ja raportteja. Dataa ei käytetä Anthropicin mallien kouluttamiseen.",
     ],
     paragraphsAfter: [
@@ -69,7 +82,7 @@ const sections = [
   {
     title: "5. Säilytysaika",
     paragraphs: [
-      { text: "Tietoja säilytetään niin kauan kuin tilisi on aktiivinen. Voit pyytää tietojesi poistamisen milloin tahansa (katso kohta 7)." },
+      { text: "Tietoja säilytetään niin kauan kuin tilisi on aktiivinen. Voit poistaa tilisi ja kaikki tietosi milloin tahansa sovelluksen asetuksista (katso kohta 7)." },
     ],
   },
   {
@@ -82,8 +95,8 @@ const sections = [
     bullets: [
       "Tarkastaa mitä tietoja sinusta on tallennettu",
       "Pyytää tietojen korjaamista",
-      "Pyytää tietojesi poistamista kokonaan",
-      "Pyytää tietojesi siirtämistä toiseen palveluun (tietojen siirrettävyys)",
+      "Poistaa tilisi ja kaikki tietosi kokonaan (Asetukset → Poista tilini ja tietoni)",
+      "Ladata tietosi koneluettavassa muodossa ja siirtää ne toiseen palveluun (Asetukset → Lataa tietoni)",
       "Peruuttaa antamasi suostumus terveysmittareiden käsittelyyn milloin tahansa — tämä ei vaikuta muun datasi käsittelyyn",
       "Tehdä valitus tietosuojavaltuutetun toimistolle (tietosuoja.fi), jos koet että tietojasi on käsitelty virheellisesti",
     ],
@@ -141,7 +154,7 @@ export default function TietosuojaPage() {
             TIETOSUOJA<span style={{ color: "var(--rust)" }}>SELOSTE</span>
           </div>
           <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "var(--chalk-dim)", marginTop: 4 }}>
-            Päivitetty: 22.10.2026
+            Päivitetty: 25.11.2026
           </div>
         </div>
 

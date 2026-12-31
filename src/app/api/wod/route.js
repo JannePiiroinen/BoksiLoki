@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getCurrentUser, unauthorized } from "@/lib/currentUser";
 import { subscriptionRequired } from "@/lib/subscription";
 import { checkAndRecordUsage, releaseUsage, recordUsageDetails } from "@/lib/usageLimit";
 import { callClaude, parseClaudeJson, usageDetails, AnthropicError } from "@/lib/anthropic";
@@ -8,11 +8,11 @@ import { callClaude, parseClaudeJson, usageDetails, AnthropicError } from "@/lib
 export async function POST(request) {
   let usageEventId = null;
   try {
-    const { focus, bodyPart, duration, level, equipment } = await request.json();
     const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
+    if (!user) return unauthorized();
     const gate = subscriptionRequired(user);
     if (gate) return gate;
+    const { focus, bodyPart, duration, level, equipment } = await request.json();
 
     const usage = await checkAndRecordUsage(user.id, "wod");
     if (!usage.ok) return NextResponse.json({ error: usage.message }, { status: usage.status });

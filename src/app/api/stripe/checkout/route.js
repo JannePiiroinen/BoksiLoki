@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getCurrentUser, unauthorized } from "@/lib/currentUser";
 
 export async function POST(request) {
   try {
     const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
+    if (!user) return unauthorized();
 
     const origin = new URL(request.url).origin;
 

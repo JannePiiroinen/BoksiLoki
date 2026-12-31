@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getCurrentUser, unauthorized } from "@/lib/currentUser";
 
 export async function PATCH(request, { params }) {
   try {
     const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
+    if (!user) return unauthorized();
 
     const { id } = await params;
     const body = await request.json();
@@ -21,7 +21,7 @@ export async function PATCH(request, { params }) {
     const { count } = await prisma.personalRecord.updateMany({ where: { id, userId: user.id }, data });
     if (count === 0) return NextResponse.json({ error: "Ennätystä ei löytynyt" }, { status: 404 });
 
-    const record = await prisma.personalRecord.findUnique({ where: { id } });
+    const record = await prisma.personalRecord.findFirst({ where: { id, userId: user.id } });
     return NextResponse.json({ record });
   } catch (err) {
     return NextResponse.json({ error: "Päivitys epäonnistui", detail: String(err) }, { status: 500 });
@@ -29,11 +29,11 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
-
-  const { id } = await params;
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
+    const { id } = await params;
     const { count } = await prisma.personalRecord.deleteMany({ where: { id, userId: user.id } });
     if (count === 0) return NextResponse.json({ error: "Ennätystä ei löytynyt" }, { status: 404 });
     return NextResponse.json({ ok: true });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getCurrentUser, unauthorized } from "@/lib/currentUser";
 import { subscriptionRequired } from "@/lib/subscription";
 import { checkAndRecordUsage, releaseUsage, recordUsageDetails } from "@/lib/usageLimit";
 import { callClaude, parseClaudeJson, usageDetails, AnthropicError } from "@/lib/anthropic";
@@ -11,7 +11,7 @@ export async function POST(request) {
   let usageEventId = null;
   try {
     const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
+    if (!user) return unauthorized();
     const gate = subscriptionRequired(user);
     if (gate) return gate;
 

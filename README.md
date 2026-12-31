@@ -15,7 +15,7 @@ Tämä on ensimmäinen oikea (ei-artifact) versio: Next.js + Prisma + Postgres.
 ```bash
 npm install
 cp .env.example .env
-# täytä .env: DATABASE_URL ja ANTHROPIC_API_KEY
+# täytä .env: DATABASE_URL, ANTHROPIC_API_KEY ja kirjautumisen muuttujat (GOOGLE_*, NEXTAUTH_*)
 npx prisma db push   # luo taulut tietokantaan schema.prisma:n mukaan
 npm run dev
 ```
@@ -51,6 +51,13 @@ src/app/api/workouts/     - treenilogi (GET/POST/DELETE)
 src/app/api/prs/          - ennätykset
 src/app/api/report/       - AI-kehitysraportti
 src/app/api/usage/        - kuluvan kuukauden AI-käyttö ja rajat (GET)
+src/app/api/feedback/     - palautteen lähetys (POST)
+src/app/api/account/      - tilin tiedot, poisto, vienti ja terveysmittarien suostumus
+src/app/login/            - kirjautumissivu (Google, NextAuth)
+src/app/admin/palaute/    - palautteiden lukunäkymä, vain OWNER_EMAIL-käyttäjälle
+src/proxy.js              - ohjaa kirjautumattoman /login-sivulle (Next.js 16:n middleware)
+src/lib/auth.js           - NextAuth-asetukset (JWT-istunto, tokenissa vain käyttäjän id)
+src/lib/currentUser.js    - kirjautunut käyttäjä tietokannasta
 src/lib/usageLimit.js     - AI-kutsujen käyttörajat ja käytön kirjaus
 src/lib/anthropic.js      - keskitetty Anthropic-kutsu (tokenit, kustannus, latenssi)
 prisma/schema.prisma      - tietokantamalli
@@ -80,17 +87,18 @@ npm run test:usage
 ```
 
 Päästä päähän -testi oikeaa API:a vasten (kaksi ensimmäistä kutsua kuluttavat Anthropic-krediittejä,
-ja testikäyttäjällä pitää olla aktiivinen tilaus):
+ja käyttäjällä pitää olla aktiivinen tilaus, jos REQUIRE_SUBSCRIPTION=true). API vaatii kirjautumisen, joten kopioi
+selaimen kehittäjätyökaluista evästeen `next-auth.session-token` arvo muuttujaan `TOKEN`:
 ```bash
 LIMIT_WOD_MONTH=2 npm run dev
 # toisessa terminaalissa:
 for i in 1 2 3; do
-  curl -s -X POST localhost:3000/api/wod -H 'Content-Type: application/json' \
+  curl -s -X POST localhost:3000/api/wod -H 'Content-Type: application/json' -b "next-auth.session-token=$TOKEN" \
     -d '{"focus":"Sekoitus","duration":20,"level":"Scaled","equipment":"Ei välineitä"}' \
     -o /dev/null -w "kutsu $i: HTTP %{http_code}\n"
   sleep 6
 done
-curl -s localhost:3000/api/usage
+curl -s -b "next-auth.session-token=$TOKEN" localhost:3000/api/usage
 ```
 Kolmannen kutsun pitäisi palauttaa 429. Huom: jos kuluvalla kuulla on jo aiempia WOD-kutsuja, raja tulee
 vastaan aiemmin. Testirivit voi poistaa Prisma Studiosta (`UsageEvent`-taulu).
@@ -106,8 +114,5 @@ npm run cost:report
 
 ## 5. Puuttuu vielä (seuraavat vaiheet)
 
-- **Kirjautuminen** — kaikki data menee yhdelle kovakoodatulle testikäyttäjälle
-  (`src/lib/currentUser.js`). NextAuth-toteutus poistettiin demo/myyntivaiheen ajaksi
-  (ks. git-historia, commit 06dc76e) — asennetaan takaisin kun kirjautuminen otetaan käyttöön.
 - **Salikohtaisuus** — Gym-malli ja jäsenyydet, kun laajennetaan useammalle salille
 - **Maksut/tilaus** — Stripe, kun tuote on myyntikunnossa

@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { signOut } from "next-auth/react";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
+import { apiFetch } from "@/lib/apiFetch";
+import { Panel, Field, inputStyle, primaryBtn } from "@/components/ui";
+import AccountSettings from "@/components/AccountSettings";
+import FeedbackButton from "@/components/FeedbackButton";
 
 const wodFormats = [
   { term: "For Time", desc: "Suorita liikkeet/kierrokset mahdollisimman nopeasti, mitataan aika. Klassinen \"kuka on nopein\" -formaatti (esim. Fran)." },
@@ -142,18 +147,6 @@ function formatTime(totalSeconds) {
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
 
-const inputStyle = {
-  width: "100%",
-  minWidth: 0,
-  boxSizing: "border-box",
-  background: "#171a18",
-  border: "1px solid var(--line)",
-  borderRadius: 3,
-  color: "var(--chalk)",
-  padding: "9px 10px",
-  fontSize: 13,
-};
-
 // iOS:n WebKit-moottori (Safari ja kaikki iPhone-selaimet, myös Chrome) ei aina tottele
 // width/min-width -määrityksiä input[type=date]:lle natiivin ulkoasun kanssa, jolloin kenttä
 // ylileveä. -webkit-appearance: none poistaa natiivin renderöinnin, jolloin CSS-leveys pätee.
@@ -163,31 +156,16 @@ const dateInputStyle = {
   appearance: "none",
 };
 
-const primaryBtn = {
-  fontFamily: "'Bebas Neue', sans-serif",
-  fontSize: 18,
-  letterSpacing: "0.05em",
-  padding: "9px 20px",
-  background: "var(--rust)",
-  color: "var(--bg)",
-  border: "none",
-  borderRadius: 3,
-  cursor: "pointer",
-};
-
-const HEALTH_CONSENT_STORAGE_KEY = "boksiloki_health_consent";
-
-// Terveysmittarien (syke/HRV/uni/RPE) käsittely vaatii GDPR:n mukaisen nimenomaisen
-// suostumuksen, koska niitä lähetetään tekoälyn (Anthropic, Yhdysvallat) käsiteltäväksi.
-// Kirjautuminen on pois käytöstä, joten suostumus tallennetaan paikallisesti selaimeen
-// (ei User.healthConsentAt -kenttään) - ks. tietosuojaseloste.
-function HealthConsentCheckbox({ checked, onChange }) {
+// Terveysmittarien (syke/HRV/uni) käsittely vaatii GDPR:n mukaisen nimenomaisen suostumuksen,
+// koska niitä lähetetään tekoälyn (Anthropic, Yhdysvallat) käsiteltäväksi. Suostumus tallennetaan
+// tilille (User.healthConsentAt) ja palvelin tarkistaa sen. Peruutus tehdään asetuksissa.
+function HealthConsentCheckbox({ onAccept, error }) {
   return (
     <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, color: "var(--chalk-dim)", marginBottom: 10, cursor: "pointer" }}>
       <input
         type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        checked={false}
+        onChange={onAccept}
         style={{ marginTop: 2, flexShrink: 0 }}
       />
       <span>
@@ -197,27 +175,9 @@ function HealthConsentCheckbox({ checked, onChange }) {
         <a href="/tietosuoja" target="_blank" rel="noopener noreferrer" style={{ color: "var(--steel)" }}>
           Lue tietosuojaseloste.
         </a>
+        {error && <span style={{ display: "block", color: "var(--red)", marginTop: 6 }}>{error}</span>}
       </span>
     </label>
-  );
-}
-
-function Panel({ children, style, onClick }) {
-  return (
-    <div onClick={onClick} style={{ background: "var(--bg2)", border: "1px solid var(--line)", borderRadius: 4, ...style }}>
-      {children}
-    </div>
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <div style={{ marginBottom: 14 }}>
-      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "var(--chalk-dim)", marginBottom: 6, textTransform: "uppercase" }}>
-        {label}
-      </div>
-      {children}
-    </div>
   );
 }
 
@@ -511,6 +471,16 @@ function Pill({ active, onClick, children }) {
   );
 }
 
+const topBarBtn = {
+  background: "transparent",
+  border: "none",
+  color: "var(--steel)",
+  cursor: "pointer",
+  fontSize: 12,
+  padding: "4px 0",
+  marginRight: 14,
+};
+
 export default function Home() {
   const [tab, setTab] = useState("plan");
   const [workouts, setWorkouts] = useState([]);
@@ -554,26 +524,48 @@ export default function Home() {
   const [wodSleepHrs, setWodSleepHrs] = useState("");
 
 
-  const [healthConsent, setHealthConsent] = useState(false);
+  // null = tiliä ei ole vielä ladattu; { name, email, healthConsentAt } sen jälkeen
+  const [account, setAccount] = useState(null);
+  const [consentError, setConsentError] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const healthConsent = Boolean(account?.healthConsentAt);
 
-  useEffect(() => {
+  const loadAccount = useCallback(async () => {
     try {
-      const stored = JSON.parse(localStorage.getItem(HEALTH_CONSENT_STORAGE_KEY) || "{}");
-      if (stored.given) setHealthConsent(true);
-    } catch {
-      // localStorage ei käytettävissä (esim. yksityinen selaus) - jätetään rastittamatta
+      const res = await apiFetch("/api/account");
+      if (!res.ok) return;
+      const data = await res.json();
+      setAccount(data.account || null);
+    } catch (e) {
+      // ei kriittistä - nimi ja terveysmittarikentät jäävät vain näyttämättä
     }
   }, []);
 
-  function updateHealthConsent(checked) {
-    setHealthConsent(checked);
+  // Palauttaa virhetekstin tai null, jos tallennus onnistui.
+  async function updateHealthConsent(given) {
+    setConsentError(null);
     try {
-      const prev = JSON.parse(localStorage.getItem(HEALTH_CONSENT_STORAGE_KEY) || "{}");
-      const at = checked ? new Date().toISOString() : prev.at || null;
-      localStorage.setItem(HEALTH_CONSENT_STORAGE_KEY, JSON.stringify({ given: checked, at }));
-    } catch {
-      // ei kriittistä - kenttien disabled-tila nojaa silti React-tilaan tämän istunnon ajan
+      const res = await apiFetch("/api/account/health-consent", { method: given ? "POST" : "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
+      setAccount((prev) => ({ ...(prev || {}), healthConsentAt: data.healthConsentAt }));
+      if (!given) {
+        setLogAvgHr("");
+        setLogRecovery("");
+        setLogHrv("");
+        setLogSleep("");
+        setWodAvgHr("");
+        setWodRecovery("");
+        setWodSleepHrs("");
+      }
+      return null;
+    } catch (e) {
+      return "Suostumuksen tallennus epäonnistui. Yritä uudelleen.";
     }
+  }
+
+  async function acceptHealthConsent() {
+    setConsentError(await updateHealthConsent(true));
   }
 
   const [reportRange, setReportRange] = useState(2);
@@ -595,7 +587,7 @@ export default function Home() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [wRes, pRes] = await Promise.all([fetch("/api/workouts"), fetch("/api/prs")]);
+      const [wRes, pRes] = await Promise.all([apiFetch("/api/workouts"), apiFetch("/api/prs")]);
       const wData = await wRes.json();
       const pData = await pRes.json();
       setWorkouts(wData.workouts || []);
@@ -610,7 +602,7 @@ export default function Home() {
 
   const loadUsage = useCallback(async () => {
     try {
-      const res = await fetch("/api/usage");
+      const res = await apiFetch("/api/usage");
       if (!res.ok) return;
       const data = await res.json();
       setUsage(data.usage || null);
@@ -622,7 +614,14 @@ export default function Home() {
   useEffect(() => {
     loadAll();
     loadUsage();
-  }, [loadAll, loadUsage]);
+    loadAccount();
+    // Vanha selainkohtainen suostumus ei ole sidottu tiliin, joten sitä ei siirretä vaan se kysytään uudelleen.
+    try {
+      localStorage.removeItem("boksiloki_health_consent");
+    } catch {
+      // localStorage ei käytettävissä
+    }
+  }, [loadAll, loadUsage, loadAccount]);
 
   async function generateWod() {
     if (aiInFlight.current.wod) return;
@@ -631,7 +630,7 @@ export default function Home() {
     setGenError(null);
     setWod(null);
     try {
-      const res = await fetch("/api/wod", {
+      const res = await apiFetch("/api/wod", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ focus, bodyPart, duration, level, equipment }),
@@ -669,7 +668,7 @@ export default function Home() {
   async function saveWodToLog() {
     if (!wod) return;
     const notes = [describeWarmup(wod), wod.coach_cue ? `Vinkki: ${wod.coach_cue}` : ""].filter(Boolean).join("\n\n");
-    await fetch("/api/workouts", {
+    await apiFetch("/api/workouts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -692,7 +691,7 @@ export default function Home() {
   async function saveManualWorkout() {
     if (!manualDesc.trim()) return;
     setManualSaving(true);
-    await fetch("/api/workouts", {
+    await apiFetch("/api/workouts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -729,7 +728,7 @@ export default function Home() {
     setPhotoError(null);
     setPhotoWod(null);
     try {
-      const res = await fetch("/api/wod-photo", {
+      const res = await apiFetch("/api/wod-photo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageBase64: photoImage.base64, mediaType: photoImage.mediaType }),
@@ -766,7 +765,7 @@ export default function Home() {
   async function savePhotoWodToLog() {
     if (!photoWod) return;
     const notes = ["Tulkittu salin taululta", describeWarmup(photoWod)].filter(Boolean).join("\n\n");
-    await fetch("/api/workouts", {
+    await apiFetch("/api/workouts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -784,7 +783,7 @@ export default function Home() {
 
   async function addLogEntry() {
     if (!logDesc.trim()) return;
-    await fetch("/api/workouts", {
+    await apiFetch("/api/workouts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -809,7 +808,7 @@ export default function Home() {
   }
 
   async function deleteEntry(id) {
-    await fetch(`/api/workouts?id=${id}`, { method: "DELETE" });
+    await apiFetch(`/api/workouts?id=${id}`, { method: "DELETE" });
     await loadAll();
   }
 
@@ -819,7 +818,7 @@ export default function Home() {
       setPrError("Anna liikkeen nimi ja kilomäärä.");
       return;
     }
-    await fetch("/api/prs", {
+    await apiFetch("/api/prs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label: prName.trim(), date: prDate, value: prValue, unit: prUnit }),
@@ -830,7 +829,7 @@ export default function Home() {
   }
 
   async function savePrEdit(id, label, date, value) {
-    await fetch(`/api/prs/${id}`, {
+    await apiFetch(`/api/prs/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label, date, value }),
@@ -840,7 +839,7 @@ export default function Home() {
   }
 
   async function deletePr(id) {
-    await fetch(`/api/prs/${id}`, { method: "DELETE" });
+    await apiFetch(`/api/prs/${id}`, { method: "DELETE" });
     await loadAll();
   }
 
@@ -851,7 +850,7 @@ export default function Home() {
     setReportError(null);
     setReport(null);
     try {
-      const res = await fetch("/api/report", {
+      const res = await apiFetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rangeMonths: reportRange }),
@@ -872,7 +871,7 @@ export default function Home() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", padding: "24px 16px 60px" }}>
+    <div style={{ minHeight: "100vh", padding: "24px 16px 96px" }}>
       <div style={{ maxWidth: 780, margin: "0 auto" }}>
         <div style={{ marginBottom: 22, display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div>
@@ -880,6 +879,15 @@ export default function Home() {
               BOKSI<span style={{ color: "var(--rust)" }}>LOKI</span>
             </div>
             <div style={{ color: "var(--chalk-dim)", fontSize: 13 }}>WOD-generaattori, lokikirja, ennätykset sekä raportointi treenaamisen tueksi.</div>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--chalk-dim)", minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}>
+            {account && <div style={{ marginBottom: 4 }}>{account.name || account.email}</div>}
+            <button onClick={() => setShowSettings(true)} style={topBarBtn}>
+              Asetukset
+            </button>
+            <button onClick={() => signOut({ callbackUrl: "/login" })} style={topBarBtn}>
+              Kirjaudu ulos
+            </button>
           </div>
         </div>
 
@@ -971,18 +979,20 @@ export default function Home() {
                 <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase", marginTop: 18, marginBottom: 8 }}>
                   Palautumisdata (kellosta/sykevyöstä, valinnainen)
                 </div>
-                <HealthConsentCheckbox checked={healthConsent} onChange={updateHealthConsent} />
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 10, opacity: healthConsent ? 1 : 0.5 }}>
-                  <div style={{ flex: "1 1 130px" }}>
-                    <Field label="Keskisyke"><input type="text" disabled={!healthConsent} value={wodAvgHr} onChange={(e) => setWodAvgHr(e.target.value)} style={inputStyle} /></Field>
+                {account && !healthConsent && <HealthConsentCheckbox onAccept={acceptHealthConsent} error={consentError} />}
+                {healthConsent && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 10 }}>
+                    <div style={{ flex: "1 1 130px" }}>
+                      <Field label="Keskisyke"><input type="text" value={wodAvgHr} onChange={(e) => setWodAvgHr(e.target.value)} style={inputStyle} /></Field>
+                    </div>
+                    <div style={{ flex: "1 1 130px" }}>
+                      <Field label="Palautuminen"><input type="text" value={wodRecovery} onChange={(e) => setWodRecovery(e.target.value)} style={inputStyle} /></Field>
+                    </div>
+                    <div style={{ flex: "1 1 100px" }}>
+                      <Field label="Uni (h)"><input type="text" value={wodSleepHrs} onChange={(e) => setWodSleepHrs(e.target.value)} style={inputStyle} /></Field>
+                    </div>
                   </div>
-                  <div style={{ flex: "1 1 130px" }}>
-                    <Field label="Palautuminen"><input type="text" disabled={!healthConsent} value={wodRecovery} onChange={(e) => setWodRecovery(e.target.value)} style={inputStyle} /></Field>
-                  </div>
-                  <div style={{ flex: "1 1 100px" }}>
-                    <Field label="Uni (h)"><input type="text" disabled={!healthConsent} value={wodSleepHrs} onChange={(e) => setWodSleepHrs(e.target.value)} style={inputStyle} /></Field>
-                  </div>
-                </div>
+                )}
               </WodCard>
             )}
 
@@ -1110,21 +1120,23 @@ export default function Home() {
               <Field label="Muistiinpanot">
                 <input type="text" value={logNotes} onChange={(e) => setLogNotes(e.target.value)} style={inputStyle} />
               </Field>
-              <HealthConsentCheckbox checked={healthConsent} onChange={updateHealthConsent} />
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, opacity: healthConsent ? 1 : 0.5 }}>
-                <div style={{ flex: "1 1 130px" }}>
-                  <Field label="Keskisyke"><input type="text" disabled={!healthConsent} value={logAvgHr} onChange={(e) => setLogAvgHr(e.target.value)} style={inputStyle} /></Field>
+              {account && !healthConsent && <HealthConsentCheckbox onAccept={acceptHealthConsent} error={consentError} />}
+              {healthConsent && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                  <div style={{ flex: "1 1 130px" }}>
+                    <Field label="Keskisyke"><input type="text" value={logAvgHr} onChange={(e) => setLogAvgHr(e.target.value)} style={inputStyle} /></Field>
+                  </div>
+                  <div style={{ flex: "1 1 130px" }}>
+                    <Field label="Palautuminen"><input type="text" value={logRecovery} onChange={(e) => setLogRecovery(e.target.value)} style={inputStyle} /></Field>
+                  </div>
+                  <div style={{ flex: "1 1 100px" }}>
+                    <Field label="HRV (ms)"><input type="text" value={logHrv} onChange={(e) => setLogHrv(e.target.value)} style={inputStyle} /></Field>
+                  </div>
+                  <div style={{ flex: "1 1 100px" }}>
+                    <Field label="Uni (h)"><input type="text" value={logSleep} onChange={(e) => setLogSleep(e.target.value)} style={inputStyle} /></Field>
+                  </div>
                 </div>
-                <div style={{ flex: "1 1 130px" }}>
-                  <Field label="Palautuminen"><input type="text" disabled={!healthConsent} value={logRecovery} onChange={(e) => setLogRecovery(e.target.value)} style={inputStyle} /></Field>
-                </div>
-                <div style={{ flex: "1 1 100px" }}>
-                  <Field label="HRV (ms)"><input type="text" disabled={!healthConsent} value={logHrv} onChange={(e) => setLogHrv(e.target.value)} style={inputStyle} /></Field>
-                </div>
-                <div style={{ flex: "1 1 100px" }}>
-                  <Field label="Uni (h)"><input type="text" disabled={!healthConsent} value={logSleep} onChange={(e) => setLogSleep(e.target.value)} style={inputStyle} /></Field>
-                </div>
-              </div>
+              )}
               <button onClick={addLogEntry} style={{ ...primaryBtn, marginTop: 10 }}>LISÄÄ</button>
             </Panel>
 
@@ -1378,6 +1390,12 @@ export default function Home() {
       )}
 
       {timerWod && <TimerModal wod={timerWod} onClose={() => setTimerWod(null)} />}
+
+      {showSettings && (
+        <AccountSettings account={account} onRevokeHealthConsent={() => updateHealthConsent(false)} onClose={() => setShowSettings(false)} />
+      )}
+
+      <FeedbackButton page={tab} />
     </div>
   );
 }

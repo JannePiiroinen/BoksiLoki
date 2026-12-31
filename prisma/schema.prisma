@@ -22,9 +22,14 @@ model User {
   stripeSubscriptionId String?
   subscriptionStatus   String?
 
+  // Terveysmittarien käsittelyn suostumuksen antoaika. null = ei suostumusta (tai peruutettu):
+  // mittareita ei tallenneta eikä aiemmin tallennettuja lähetetä tekoälylle.
+  healthConsentAt DateTime?
+
   workouts Workout[]
   records  PersonalRecord[]
   usage    UsageEvent[]
+  feedback Feedback[]
 }
 
 model Workout {
@@ -85,5 +90,16 @@ model UsageEvent {
   latencyMs    Int?
 
   @@index([userId, kind, createdAt])
+  @@index([createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  text      String
+  page      String?  // esim. "plan", "log", "prs", "report"
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([createdAt])
 }

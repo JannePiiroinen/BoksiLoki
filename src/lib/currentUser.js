@@ -1,12 +1,17 @@
+import { getServerSession } from "next-auth";
+import { NextResponse } from "next/server";
+import { authOptions } from "./auth";
 import { prisma } from "./prisma";
 
-const DEFAULT_EMAIL = process.env.DEFAULT_USER_EMAIL || "janne@example.com";
-
+// Palauttaa kirjautuneen käyttäjän tietokannasta tai null.
+// null myös silloin, kun istunto on voimassa mutta tili on poistettu.
 export async function getCurrentUser() {
-  const user = await prisma.user.upsert({
-    where: { email: DEFAULT_EMAIL },
-    update: {},
-    create: { email: DEFAULT_EMAIL, name: "Testikäyttäjä" },
-  });
-  return user;
+  const session = await getServerSession(authOptions);
+  const id = session?.user?.id;
+  if (!id) return null;
+  return prisma.user.findUnique({ where: { id } });
+}
+
+export function unauthorized() {
+  return NextResponse.json({ error: "Kirjaudu sisään" }, { status: 401 });
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getCurrentUser, unauthorized } from "@/lib/currentUser";
 import { subscriptionRequired } from "@/lib/subscription";
 import { checkAndRecordUsage, releaseUsage, recordUsageDetails } from "@/lib/usageLimit";
 import { callClaude, parseClaudeJson, usageDetails, AnthropicError } from "@/lib/anthropic";
@@ -10,12 +10,12 @@ const MAX_WORKOUTS_PER_PERIOD = 60;
 export async function POST(request) {
   let usageEventId = null;
   try {
-    const body = await request.json();
-    const rangeMonths = Math.min(Math.max(parseInt(body.rangeMonths, 10) || 2, 1), 12);
     const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Ei kirjauduttu" }, { status: 401 });
+    if (!user) return unauthorized();
     const gate = subscriptionRequired(user);
     if (gate) return gate;
+    const body = await request.json();
+    const rangeMonths = Math.min(Math.max(parseInt(body.rangeMonths, 10) || 2, 1), 12);
 
     const usage = await checkAndRecordUsage(user.id, "report");
     if (!usage.ok) return NextResponse.json({ error: usage.message }, { status: usage.status });
@@ -49,6 +49,8 @@ export async function POST(request) {
           const d = w.date.toISOString().slice(0, 10);
           let line = `${d}: ${w.desc}`;
           if (w.result) line += ` | tulos: ${w.result}`;
+          // Terveysmittareita ei lähetetä tekoälylle ilman voimassa olevaa suostumusta.
+          if (!user.healthConsentAt) return line;
           if (w.restHr) line += ` | aamusyke: ${w.restHr}`;
           if (w.avgHr) line += ` | keskisyke: ${w.avgHr}`;
           if (w.recovery) line += ` | palautuminen: ${w.recovery}`;
