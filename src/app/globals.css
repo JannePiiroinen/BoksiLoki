@@ -1,30 +1,292 @@
-@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap");
-
+/* BoksiLoki – ulkoasu B "Kalkkitaulu". Kaikki värit ja fontit tästä, ei kovakoodausta komponentteihin. */
 :root {
-  --bg: #1f2421;
-  --bg2: #262b27;
-  --bg3: #2e3430;
-  --chalk: #ece8dc;
-  --chalk-dim: #b7b2a3;
-  --rust: #c1652e;
-  --rust-dim: #8f4a21;
-  --red: #d6493b;
-  --steel: #5c8a99;
-  --line: rgba(236, 232, 220, 0.14);
+  --paper: #f2efe8; /* sovelluksen tausta */
+  --ink: #14120f; /* teksti, reunat, tab-palkki */
+  --surface: #ffffff; /* kortit */
+  --muted: #5e5a52; /* toissijainen teksti */
+  --accent: #d63a0e; /* korostus/täyttö – ei pieneksi tekstiksi vaalealle pohjalle */
+  --on-accent: #ffffff; /* teksti accent-pohjalla */
+  --tab-muted: #a8a398; /* passiivinen tab tummalla pohjalla */
+  --danger: #b3261e; /* virheteksti (5,7:1 paperilla) */
+  --backdrop: rgba(20, 18, 15, 0.55);
+
+  --font-body: var(--font-barlow), "Barlow", system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), "Barlow Condensed", "Arial Narrow", sans-serif;
+
+  --tabbar-h: 84px;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--chalk);
-  font-family: "Inter", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
 }
 
 input,
-button {
+button,
+textarea,
+select {
   font-family: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--ink);
+  width: 22px;
+  height: 22px;
+}
+
+input[type="file"] {
+  font-size: 15px;
+  max-width: 100%;
+}
+
+input[type="file"]::file-selector-button {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-height: 44px;
+  padding: 0 16px;
+  margin-right: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Painettava nappi: kova varjo "painuu" alas. */
+.bl-press {
+  transition: transform 0.08s ease;
+}
+.bl-press:not(:disabled):active {
+  transform: translate(2px, 2px);
+}
+
+.bl-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Alapalkki ---------- */
+.bl-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  background: var(--ink);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bl-tabbar-inner {
+  max-width: 780px;
+  margin: 0 auto;
+  height: var(--tabbar-h);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.bl-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: var(--tab-muted);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.bl-tab[aria-current="page"] {
+  color: var(--paper);
+}
+.bl-tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 3px;
+  background: var(--accent);
+}
+.bl-tab:focus-visible {
+  outline-color: var(--paper);
+  outline-offset: -5px;
+}
+
+/* ---------- Avausanimaatio ---------- */
+.bl-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  /* CSS hoitaa myös häivytyksen, joten peitto katoaa vaikka JS ei latautuisi. */
+  animation: bl-splash-out 0.3s ease 1.35s forwards;
+}
+html.bl-splash-seen .bl-splash {
+  display: none;
+}
+.bl-splash-logo {
+  animation: bl-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.bl-splash-word {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: min(124px, 32vw);
+  line-height: 0.86;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.bl-splash-boksi {
+  margin-top: 18px;
+  color: var(--ink);
+  animation: bl-from-left 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.15s both;
+}
+.bl-splash-loki {
+  color: var(--accent);
+  animation: bl-from-right 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.3s both;
+}
+.bl-splash-line {
+  width: 230px;
+  height: 6px;
+  background: var(--ink);
+  margin-top: 18px;
+  transform-origin: left center;
+  animation: bl-grow 0.3s ease-out 0.7s both;
+}
+.bl-splash-hint {
+  margin-top: 16px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  animation: bl-fade-in 0.3s ease 0.9s both;
+}
+
+@keyframes bl-pop {
+  from {
+    transform: scale(0) rotate(-20deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes bl-from-left {
+  0% {
+    transform: translateX(-130%);
+  }
+  70% {
+    transform: translateX(10px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes bl-from-right {
+  0% {
+    transform: translateX(130%);
+  }
+  70% {
+    transform: translateX(-10px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes bl-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes bl-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bl-splash-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-splash-logo,
+  .bl-splash-boksi,
+  .bl-splash-loki,
+  .bl-splash-line,
+  .bl-splash-hint {
+    animation: none;
+  }
+  /* Staattinen, katoaa 0,4 s kohdalla ilman häivytystä. */
+  .bl-splash {
+    animation: bl-splash-out 0s linear 0.4s forwards;
+  }
+  .bl-press {
+    transition: none;
+  }
 }

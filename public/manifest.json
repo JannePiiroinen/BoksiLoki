@@ -4,8 +4,8 @@
   "description": "AI-WOD-generaattori, treenilogi ja kehitysraportit CrossFit-urheilijoille",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1F2421",
-  "theme_color": "#1F2421",
+  "background_color": "#F2EFE8",
+  "theme_color": "#F2EFE8",
   "orientation": "portrait",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
