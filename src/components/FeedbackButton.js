@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiFetch } from "@/lib/apiFetch";
-import { Modal, inputStyle, primaryBtn } from "@/components/ui";
+import { Modal, inputStyle, primaryBtn, errorText } from "@/components/ui";
 
 const MAX_LENGTH = 2000;
 
@@ -51,16 +51,21 @@ export default function FeedbackButton({ page }) {
           style={{
             position: "fixed",
             right: 16,
-            // env() nostaa napin iPhonen alareunan eleviivan yläpuolelle
-            bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
+            // Alapalkin yläpuolelle; env() huomioi iPhonen alareunan eleviivan
+            bottom: "calc(var(--tabbar-h, 0px) + 14px + env(safe-area-inset-bottom, 0px))",
             zIndex: 40,
-            background: "var(--bg3)",
-            border: "1px solid var(--steel)",
-            color: "var(--chalk)",
-            fontSize: 13,
-            padding: "9px 16px",
-            borderRadius: 999,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
+            minHeight: 44,
+            background: "var(--surface)",
+            border: "2px solid var(--ink)",
+            color: "var(--ink)",
+            fontFamily: "var(--font-display)",
+            fontWeight: 700,
+            fontSize: 16,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            padding: "0 16px",
+            borderRadius: 8,
+            boxShadow: "3px 3px 0 var(--ink)",
             cursor: "pointer",
           }}
         >
@@ -71,12 +76,12 @@ export default function FeedbackButton({ page }) {
         <Modal title="PALAUTE" onClose={close}>
           {sent ? (
             <>
-              <div style={{ fontSize: 14, marginBottom: 16 }}>Kiitos palautteesta!</div>
-              <button onClick={close} style={primaryBtn}>SULJE</button>
+              <div style={{ fontSize: 16, marginBottom: 18 }}>Kiitos palautteesta!</div>
+              <button className="bl-press" onClick={close} style={primaryBtn}>SULJE</button>
             </>
           ) : (
             <>
-              <label htmlFor="feedback-text" style={{ display: "block", fontSize: 14, marginBottom: 10 }}>
+              <label htmlFor="feedback-text" style={{ display: "block", fontSize: 15, fontWeight: 500, marginBottom: 10 }}>
                 Mikä ärsytti tai puuttui? Tai mikä toimi hyvin?
               </label>
               <textarea
@@ -87,10 +92,10 @@ export default function FeedbackButton({ page }) {
                 maxLength={MAX_LENGTH}
                 style={{ ...inputStyle, fontSize: 16, fontFamily: "inherit", resize: "vertical", marginBottom: 12 }}
               />
-              <button onClick={send} disabled={!text.trim() || busy} style={{ ...primaryBtn, opacity: !text.trim() || busy ? 0.5 : 1 }}>
+              <button className="bl-press" onClick={send} disabled={!text.trim() || busy} style={{ ...primaryBtn, opacity: !text.trim() || busy ? 0.5 : 1 }}>
                 {busy ? "LÄHETETÄÄN…" : "LÄHETÄ"}
               </button>
-              {error && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 10 }}>{error}</div>}
+              {error && <div style={errorText}>{error}</div>}
             </>
           )}
         </Modal>

@@ -3,20 +3,12 @@
 import { useState } from "react";
 import { signOut } from "next-auth/react";
 import { apiFetch } from "@/lib/apiFetch";
-import { Modal, inputStyle, primaryBtn } from "@/components/ui";
+import { Modal, inputStyle, primaryBtn, secondaryBtn, labelStyle, errorText } from "@/components/ui";
 
-const sectionStyle = { borderTop: "1px solid var(--line)", paddingTop: 16, marginTop: 16 };
-const headingStyle = { fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase", marginBottom: 8 };
-const textStyle = { fontSize: 13, color: "var(--chalk-dim)", lineHeight: 1.5, marginBottom: 10 };
-const outlineBtn = {
-  background: "transparent",
-  border: "1px solid var(--line)",
-  color: "var(--chalk)",
-  fontSize: 13,
-  padding: "9px 14px",
-  borderRadius: 3,
-  cursor: "pointer",
-};
+const sectionStyle = { borderTop: "2px dashed var(--ink)", paddingTop: 16, marginTop: 16 };
+const headingStyle = { ...labelStyle, marginBottom: 8 };
+const textStyle = { fontSize: 14, color: "var(--muted)", lineHeight: 1.5, marginBottom: 12 };
+const outlineBtn = { ...secondaryBtn, fontSize: 16, minHeight: 44 };
 
 export default function AccountSettings({ account, onRevokeHealthConsent, onClose }) {
   const [consentBusy, setConsentBusy] = useState(false);
@@ -34,7 +26,7 @@ export default function AccountSettings({ account, onRevokeHealthConsent, onClos
   return (
     <Modal title="ASETUKSET" onClose={onClose}>
       <div style={headingStyle}>Tili</div>
-      <div style={{ fontSize: 14, overflowWrap: "anywhere" }}>{account?.name || "—"}</div>
+      <div style={{ fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>{account?.name || "—"}</div>
       <div style={{ ...textStyle, overflowWrap: "anywhere" }}>{account?.email}</div>
       <button onClick={() => signOut({ callbackUrl: "/login" })} style={outlineBtn}>
         Kirjaudu ulos
@@ -57,18 +49,18 @@ export default function AccountSettings({ account, onRevokeHealthConsent, onClos
             Ei suostumusta. Voit antaa sen treenin kirjaamisen yhteydessä.
           </div>
         )}
-        {consentError && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 10 }}>{consentError}</div>}
+        {consentError && <div style={errorText}>{consentError}</div>}
       </div>
 
       <div style={sectionStyle}>
         <div style={headingStyle}>Omat tiedot</div>
-        <a href="/api/account/export" download style={{ color: "var(--steel)", fontSize: 13 }}>
+        <a href="/api/account/export" download style={{ display: "inline-block", lineHeight: "44px", fontSize: 15, fontWeight: 600 }}>
           Lataa tietoni
         </a>
       </div>
 
       <div style={sectionStyle}>
-        <button onClick={() => setConfirming(true)} style={{ ...outlineBtn, color: "var(--red)" }}>
+        <button onClick={() => setConfirming(true)} style={{ ...outlineBtn, color: "var(--danger)" }}>
           Poista tilini ja tietoni
         </button>
       </div>
@@ -109,7 +101,7 @@ function DeleteAccountDialog({ onClose }) {
 
   return (
     <Modal title="POISTA TILI" onClose={busy ? () => {} : onClose}>
-      <div style={{ ...textStyle, color: "var(--chalk)" }}>
+      <div style={{ ...textStyle, color: "var(--ink)" }}>
         Tämä poistaa kaikki treenisi, ennätyksesi ja palautteesi pysyvästi. Kirjoita POISTA vahvistaaksesi.
       </div>
       <input
@@ -121,11 +113,12 @@ function DeleteAccountDialog({ onClose }) {
         autoComplete="off"
         style={{ ...inputStyle, fontSize: 16, marginBottom: 14 }}
       />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
         <button
           onClick={remove}
           disabled={text !== "POISTA" || busy}
-          style={{ ...primaryBtn, background: "var(--red)", opacity: text !== "POISTA" || busy ? 0.5 : 1 }}
+          className="bl-press"
+          style={{ ...primaryBtn, fontSize: 20, background: "var(--danger)", opacity: text !== "POISTA" || busy ? 0.5 : 1 }}
         >
           {busy ? "POISTETAAN…" : "POISTA PYSYVÄSTI"}
         </button>
@@ -133,7 +126,7 @@ function DeleteAccountDialog({ onClose }) {
           Peruuta
         </button>
       </div>
-      {error && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 12 }}>{error}</div>}
+      {error && <div style={{ ...errorText, marginTop: 12 }}>{error}</div>}
     </Modal>
   );
 }
