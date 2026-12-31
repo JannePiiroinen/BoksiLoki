@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/currentUser";
 import LoginButton from "./LoginButton";
+import Logo, { Wordmark } from "@/components/Logo";
+import { Panel, sectionTitle, mutedText, errorText } from "@/components/ui";
 
 export const metadata = {
   title: "Kirjaudu — BoksiLoki",
@@ -21,29 +23,30 @@ export default async function LoginPage({ searchParams }) {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div style={{ maxWidth: 380, width: "100%", textAlign: "center" }}>
-        <h1 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 42, fontWeight: 400, margin: 0 }}>
-          BOKSI<span style={{ color: "var(--rust)" }}>LOKI</span>
-        </h1>
-        <div style={{ color: "var(--chalk-dim)", fontSize: 13, marginBottom: 24 }}>
+      <div style={{ maxWidth: 400, width: "100%", textAlign: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <Logo size={64} />
+          <Wordmark as="h1" size={56} />
+        </div>
+        <div style={{ ...mutedText, marginTop: 8, marginBottom: 26 }}>
           WOD-generaattori, lokikirja, ennätykset sekä raportointi treenaamisen tueksi.
         </div>
-        <div style={{ background: "var(--bg2)", border: "1px solid var(--line)", borderRadius: 4, padding: 28 }}>
-          <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, marginBottom: 16 }}>KIRJAUDU SISÄÄN</div>
+        <Panel style={{ padding: 24, textAlign: "left" }}>
+          <h2 style={{ ...sectionTitle, textAlign: "center" }}>Kirjaudu sisään</h2>
           {error && (
-            <div role="alert" style={{ color: "var(--red)", fontSize: 13, marginBottom: 14 }}>
+            <div role="alert" style={{ ...errorText, marginTop: 0, marginBottom: 14, textAlign: "center" }}>
               Kirjautuminen epäonnistui. Yritä uudelleen.
             </div>
           )}
           <LoginButton callbackUrl={callbackUrl} />
-          <div style={{ color: "var(--chalk-dim)", fontSize: 12, marginTop: 14, lineHeight: 1.5 }}>
+          <div style={{ ...mutedText, fontSize: 13, marginTop: 16, textAlign: "center" }}>
             Kirjautumalla hyväksyt{" "}
-            <a href="/tietosuoja" style={{ color: "var(--steel)" }}>
+            <a href="/tietosuoja" style={{ color: "var(--ink)", fontWeight: 600 }}>
               tietosuojaselosteen
             </a>
             .
           </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

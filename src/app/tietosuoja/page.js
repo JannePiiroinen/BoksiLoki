@@ -1,3 +1,5 @@
+import { Panel, Chip, sectionTitle, displayFont } from "@/components/ui";
+
 export const metadata = {
   title: "Tietosuoja — BoksiLoki",
 };
@@ -110,11 +112,11 @@ const sections = [
 
 function Bullets({ items }) {
   return (
-    <div style={{ marginTop: 8 }}>
+    <div style={{ marginTop: 8, fontSize: 15, lineHeight: 1.55 }}>
       {items.map((b, i) => (
-        <div key={i} style={{ display: "flex", gap: 8, marginBottom: 4, paddingLeft: 4 }}>
-          <span style={{ color: "var(--chalk-dim)" }}>•</span>
-          <span style={{ color: "var(--chalk)" }}>{b}</span>
+        <div key={i} style={{ display: "flex", gap: 10, marginBottom: 4, paddingLeft: 2 }}>
+          <span aria-hidden="true" style={{ fontWeight: 600 }}>•</span>
+          <span>{b}</span>
         </div>
       ))}
     </div>
@@ -129,12 +131,12 @@ function Paragraphs({ items }) {
           key={i}
           style={{
             marginTop: 8,
-            fontSize: 14,
+            fontSize: 15,
             lineHeight: 1.6,
-            color: p.todo ? "var(--rust)" : "var(--chalk)",
-            fontFamily: p.todo ? "'JetBrains Mono', monospace" : "inherit",
+            ...(p.todo ? { borderLeft: "6px solid var(--accent)", paddingLeft: 10, fontWeight: 500 } : null),
           }}
         >
+          {p.todo && <Chip style={{ fontSize: 12, marginRight: 8, verticalAlign: "2px" }}>Täydennä</Chip>}
           {p.text}
         </div>
       ))}
@@ -144,29 +146,35 @@ function Paragraphs({ items }) {
 
 export default function TietosuojaPage() {
   return (
-    <div style={{ minHeight: "100vh", padding: "24px 16px 60px" }}>
+    <div style={{ minHeight: "100vh", padding: "16px 16px 60px" }}>
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
         <div style={{ marginBottom: 22 }}>
-          <a href="/" style={{ color: "var(--chalk-dim)", fontSize: 12 }}>
+          <a href="/" style={{ display: "inline-block", lineHeight: "44px", fontSize: 14 }}>
             &larr; Takaisin
           </a>
-          <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 36, marginTop: 8 }}>
-            TIETOSUOJA<span style={{ color: "var(--rust)" }}>SELOSTE</span>
-          </div>
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "var(--chalk-dim)", marginTop: 4 }}>
+          <h1 style={{ ...sectionTitle, fontSize: 40, lineHeight: 1, margin: "4px 0 0", overflowWrap: "anywhere" }}>
+            Tietosuojaseloste
+          </h1>
+          <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 15, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted)", marginTop: 6 }}>
             Päivitetty: 25.11.2026
           </div>
         </div>
 
-        <div style={{ background: "var(--bg2)", border: "1px solid var(--line)", borderRadius: 4, padding: 28 }}>
+        <Panel style={{ padding: 22 }}>
           {sections.map((s, i) => (
-            <div key={s.title} style={{ marginBottom: i === sections.length - 1 ? 0 : 26 }}>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "var(--rust)", marginBottom: 4 }}>{s.title}</div>
+            <div
+              key={s.title}
+              style={{
+                marginBottom: i === sections.length - 1 ? 0 : 22,
+                ...(i === 0 ? null : { borderTop: "2px dashed var(--ink)", paddingTop: 18 }),
+              }}
+            >
+              <h2 style={{ ...sectionTitle, fontSize: 24, marginBottom: 4 }}>{s.title}</h2>
               {s.paragraphs && <Paragraphs items={s.paragraphs} />}
               {s.blocks &&
                 s.blocks.map((b) => (
                   <div key={b.heading} style={{ marginTop: 14 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--chalk)" }}>{b.heading}</div>
+                    <div style={{ fontSize: 15, fontWeight: 600 }}>{b.heading}</div>
                     <Bullets items={b.bullets} />
                   </div>
                 ))}
@@ -174,10 +182,10 @@ export default function TietosuojaPage() {
               {s.paragraphsAfter && <Paragraphs items={s.paragraphsAfter} />}
             </div>
           ))}
-        </div>
+        </Panel>
 
-        <div style={{ fontSize: 11, color: "var(--chalk-dim)", marginTop: 16, fontStyle: "italic" }}>
-          Tämä on luonnos, ei lakineuvontaa. Rust-värillä merkityt kohdat vaativat vielä täydennystä ennen julkaisua.
+        <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 18, fontStyle: "italic" }}>
+          Tämä on luonnos, ei lakineuvontaa. TÄYDENNÄ-merkinnällä merkityt kohdat vaativat vielä täydennystä ennen julkaisua.
         </div>
       </div>
     </div>

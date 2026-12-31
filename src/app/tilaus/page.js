@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { apiFetch } from "@/lib/apiFetch";
+import Logo, { Wordmark } from "@/components/Logo";
+import { Panel, primaryBtn, sectionTitle, mutedText, errorText } from "@/components/ui";
 
 export default function TilausPage() {
   const [loading, setLoading] = useState(false);
@@ -23,40 +25,31 @@ export default function TilausPage() {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div style={{ maxWidth: 380, width: "100%", textAlign: "center" }}>
-        <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 42 }}>
-          BOKSI<span style={{ color: "var(--rust)" }}>LOKI</span>
+      <div style={{ maxWidth: 400, width: "100%", textAlign: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <Logo size={64} />
+          <Wordmark size={56} />
         </div>
-        <div style={{ color: "var(--chalk-dim)", fontSize: 13, marginBottom: 24 }}>
+        <div style={{ ...mutedText, marginTop: 8, marginBottom: 26 }}>
           WOD-generaattori, lokikirja, ennätykset sekä raportointi treenaamisen tueksi.
         </div>
-        <div style={{ background: "var(--bg2)", border: "1px solid var(--line)", borderRadius: 4, padding: 28 }}>
-          <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, marginBottom: 8 }}>TILAUS</div>
-          <div style={{ color: "var(--chalk-dim)", fontSize: 13, marginBottom: 20 }}>
+        <Panel style={{ padding: 24 }}>
+          <h1 style={{ ...sectionTitle, fontSize: 32, marginBottom: 8 }}>Tilaus</h1>
+          <div style={{ ...mutedText, marginBottom: 22 }}>
             AI-toiminnot (WOD-generaattori, taulun tulkinta ja kehitysraportit) vaativat aktiivisen tilauksen.
           </div>
           <button
+            className="bl-press"
             onClick={subscribe}
             disabled={loading}
-            style={{
-              fontFamily: "'Bebas Neue', sans-serif",
-              fontSize: 18,
-              letterSpacing: "0.05em",
-              padding: "9px 20px",
-              width: "100%",
-              background: "var(--rust)",
-              color: "var(--bg)",
-              border: "none",
-              borderRadius: 3,
-              cursor: loading ? "wait" : "pointer",
-            }}
+            style={{ ...primaryBtn, fontSize: 20, width: "100%", opacity: loading ? 0.7 : 1, cursor: loading ? "wait" : "pointer" }}
           >
             {loading ? "ODOTA…" : "Tilaa BoksiLoki - 10€/kk"}
           </button>
-          {error && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 12 }}>{error}</div>}
-        </div>
+          {error && <div style={{ ...errorText, marginTop: 12 }}>{error}</div>}
+        </Panel>
         <div style={{ marginTop: 16 }}>
-          <a href="/" style={{ color: "var(--chalk-dim)", fontSize: 12 }}>
+          <a href="/" style={{ display: "inline-block", lineHeight: "44px", fontSize: 14 }}>
             &larr; Takaisin
           </a>
         </div>
