@@ -20,10 +20,14 @@ const barlowCondensed = Barlow_Condensed({
 export const metadata = {
   title: "BoksiLoki",
   description: "AI-WOD-generaattori, treenilogi ja kehitysraportit CrossFit-urheilijoille",
-  manifest: "/manifest.json",
+  manifest: "/manifest.json?v=2",
   icons: {
-    icon: "/icons/favicon-32.png",
-    apple: "/icons/apple-touch-icon.png",
+    icon: [
+      { url: "/icons/favicon-32.png?v=2", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-16.png?v=2", sizes: "16x16", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: { url: "/icons/apple-touch-icon.png?v=2", sizes: "180x180" },
   },
 };
 
