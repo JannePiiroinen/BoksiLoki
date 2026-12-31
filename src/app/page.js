@@ -4,7 +4,26 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { signOut } from "next-auth/react";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
 import { apiFetch } from "@/lib/apiFetch";
-import { Panel, Field, inputStyle, primaryBtn } from "@/components/ui";
+import {
+  Panel,
+  Field,
+  Pill,
+  Segmented,
+  Chip,
+  DateTile,
+  Modal,
+  inputStyle,
+  primaryBtn,
+  secondaryBtn,
+  textBtn,
+  sectionTitle,
+  labelStyle,
+  mutedText,
+  errorText,
+  dashedDivider,
+  displayFont,
+} from "@/components/ui";
+import Logo, { Wordmark } from "@/components/Logo";
 import AccountSettings from "@/components/AccountSettings";
 import FeedbackButton from "@/components/FeedbackButton";
 
@@ -85,23 +104,36 @@ function userFacingError(res, data) {
 function GlossaryPanel({ title, teaser, items }) {
   const [open, setOpen] = useState(false);
   return (
-    <Panel style={{ padding: 20, marginTop: 20 }}>
-      <div
+    <Panel style={{ marginTop: 22 }}>
+      <button
         onClick={() => setOpen((v) => !v)}
-        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
+        aria-expanded={open}
+        style={{
+          display: "flex",
+          width: "100%",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          minHeight: 44,
+          padding: 0,
+          background: "transparent",
+          border: "none",
+          cursor: "pointer",
+          textAlign: "left",
+        }}
       >
-        <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22 }}>{title}</div>
-        <div style={{ color: "var(--chalk-dim)", fontSize: 20, lineHeight: 1 }}>{open ? "−" : "+"}</div>
-      </div>
-      {!open && <div style={{ color: "var(--chalk-dim)", fontSize: 13, marginTop: 6 }}>{teaser}</div>}
+        <span style={{ ...sectionTitle, fontSize: 24, margin: 0 }}>{title}</span>
+        <span aria-hidden="true" style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 30, lineHeight: 1 }}>
+          {open ? "−" : "+"}
+        </span>
+      </button>
+      {!open && <div style={{ ...mutedText, marginTop: 4 }}>{teaser}</div>}
       {open && (
-        <div style={{ marginTop: 14 }}>
+        <div style={{ ...dashedDivider, marginTop: 12, paddingTop: 14 }}>
           {items.map((f) => (
             <div key={f.term} style={{ marginBottom: 14 }}>
-              <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "var(--rust)", marginBottom: 2 }}>
-                {f.term}
-              </div>
-              <div style={{ fontSize: 13, color: "var(--chalk-dim)", lineHeight: 1.5 }}>{f.desc}</div>
+              <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 18, letterSpacing: "0.02em", marginBottom: 2 }}>{f.term}</div>
+              <div style={mutedText}>{f.desc}</div>
             </div>
           ))}
         </div>
@@ -113,7 +145,7 @@ function GlossaryPanel({ title, teaser, items }) {
 function UsageNote({ usage }) {
   if (!usage) return null;
   return (
-    <div style={{ fontSize: 12, color: "var(--chalk-dim)", marginTop: 8 }}>
+    <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 14 }}>
       Käytetty tässä kuussa: {usage.used} / {usage.limit}
     </div>
   );
@@ -161,44 +193,68 @@ const dateInputStyle = {
 // tilille (User.healthConsentAt) ja palvelin tarkistaa sen. Peruutus tehdään asetuksissa.
 function HealthConsentCheckbox({ onAccept, error }) {
   return (
-    <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, color: "var(--chalk-dim)", marginBottom: 10, cursor: "pointer" }}>
+    <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 13, lineHeight: 1.5, color: "var(--muted)", marginBottom: 12, cursor: "pointer" }}>
       <input
         type="checkbox"
         checked={false}
         onChange={onAccept}
-        style={{ marginTop: 2, flexShrink: 0 }}
+        style={{ marginTop: 0, flexShrink: 0 }}
       />
       <span>
         Annan suostumukseni siihen, että syöttämäni terveysmittarit (esim. syke, HRV, uni) tallennetaan palveluun ja
         lähetetään tekoälyn käsiteltäväksi treeniehdotusten ja raporttien tuottamista varten. Tekoälyn käsittely
         tapahtuu Yhdysvalloissa. Voin peruuttaa suostumuksen milloin tahansa.{" "}
-        <a href="/tietosuoja" target="_blank" rel="noopener noreferrer" style={{ color: "var(--steel)" }}>
+        <a href="/tietosuoja" target="_blank" rel="noopener noreferrer" style={{ color: "var(--ink)", fontWeight: 600 }}>
           Lue tietosuojaseloste.
         </a>
-        {error && <span style={{ display: "block", color: "var(--red)", marginTop: 6 }}>{error}</span>}
+        {error && <span style={{ ...errorText, display: "block", marginTop: 6 }}>{error}</span>}
       </span>
     </label>
   );
 }
 
-function WodLines({ value, fontSize = 14 }) {
+// Toistokaava kuten "21-15-9" näytetään isona korostusnumerona.
+const REP_SCHEME = /^\s*\d+(\s*[-–]\s*\d+)+\s*$/;
+
+function WodLines({ value, fontSize = 15 }) {
   if (!value) return null;
   const lines = Array.isArray(value) ? value : [value];
   return (
-    <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize }}>
+    <div style={{ fontSize, lineHeight: 1.45 }}>
       {lines.map((line, i) => {
         const isHeading = typeof line === "string" && line.trim().endsWith(":");
         if (isHeading) {
           return (
-            <div key={i} style={{ marginTop: i === 0 ? 0 : 8, marginBottom: 2 }}>
+            <div
+              key={i}
+              style={{
+                fontFamily: displayFont,
+                fontWeight: 700,
+                fontSize: 17,
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+                marginTop: i === 0 ? 0 : 10,
+                marginBottom: 4,
+              }}
+            >
               {line}
             </div>
           );
         }
+        if (typeof line === "string" && REP_SCHEME.test(line)) {
+          return (
+            <div
+              key={i}
+              style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 34, lineHeight: 1.05, letterSpacing: "0.02em", color: "var(--accent)", margin: "4px 0 6px" }}
+            >
+              {line.trim()}
+            </div>
+          );
+        }
         return (
-          <div key={i} style={{ display: "flex", gap: 8, marginBottom: 4, paddingLeft: 4 }}>
-            <span style={{ color: "var(--chalk-dim)" }}>•</span>
-            <span>{line}</span>
+          <div key={i} style={{ display: "flex", gap: 10, marginBottom: 4, paddingLeft: 2 }}>
+            <span aria-hidden="true" style={{ fontWeight: 600 }}>•</span>
+            <span style={{ fontWeight: 500 }}>{line}</span>
           </div>
         );
       })}
@@ -206,50 +262,60 @@ function WodLines({ value, fontSize = 14 }) {
   );
 }
 
-function WodCard({ wod, warning, onSave, saveLabel = "Tallenna lokiin", onOpenTimer, children }) {
+function WodSection({ label, children }) {
   return (
-    <Panel style={{ padding: 24, background: "var(--bg3)" }}>
-      <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 30, borderBottom: "2px solid var(--rust)", display: "inline-block", marginBottom: 16 }}>
-        {wod.nimi || "Treeni"}
-      </div>
+    <div style={{ ...dashedDivider, paddingTop: 12, marginBottom: 14 }}>
+      <div style={{ ...labelStyle, marginBottom: 6 }}>{label}</div>
+      {children}
+    </div>
+  );
+}
+
+function WodCard({ wod, warning, onSave, saveLabel = "Tallenna lokiin", onOpenTimer, children }) {
+  const metconInfo = [wod.metcon?.muoto, wod.metcon?.aikaraja ? `(${wod.metcon.aikaraja})` : ""].filter(Boolean).join(" ");
+  return (
+    <Panel>
+      <div style={{ ...sectionTitle, fontSize: 34, lineHeight: 1, marginBottom: 14 }}>{wod.nimi || "Treeni"}</div>
       {wod.alkulammittely && (
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase" }}>Alkulämmittely</div>
+        <WodSection label="Alkulämmittely">
           <WodLines value={wod.alkulammittely} />
-        </div>
+        </WodSection>
       )}
       {wod.voimaosuus && (
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase" }}>Voimaosuus</div>
+        <WodSection label="Voimaosuus">
           <WodLines value={wod.voimaosuus} />
-        </div>
+        </WodSection>
       )}
       {wod.metcon?.liikkeet && (
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--rust)", textTransform: "uppercase" }}>
-            Metcon {wod.metcon?.muoto ? `— ${wod.metcon.muoto}` : ""} {wod.metcon?.aikaraja ? `(${wod.metcon.aikaraja})` : ""}
+        <div style={{ ...dashedDivider, paddingTop: 12, marginBottom: 14 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <Chip>Metcon</Chip>
+            {metconInfo && (
+              <span style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 18, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+                {metconInfo}
+              </span>
+            )}
           </div>
-          <WodLines value={wod.metcon.liikkeet} fontSize={15} />
+          <WodLines value={wod.metcon.liikkeet} fontSize={16} />
         </div>
       )}
       {wod.metcon?.liikkeet && onOpenTimer && (
-        <button
-          onClick={onOpenTimer}
-          style={{ ...primaryBtn, marginBottom: 14, background: "transparent", border: "1px solid var(--steel)", color: "var(--steel)" }}
-        >
+        <button onClick={onOpenTimer} style={{ ...secondaryBtn, marginBottom: 14 }}>
           Käynnistä ajastin
         </button>
       )}
-      {wod.coach_cue && <div style={{ fontSize: 13, color: "var(--steel)", fontStyle: "italic" }}>Vinkki: {wod.coach_cue}</div>}
+      {wod.coach_cue && <div style={{ fontSize: 14, lineHeight: 1.5, color: "var(--muted)", fontStyle: "italic" }}>Vinkki: {wod.coach_cue}</div>}
       {warning && (
-        <div style={{ color: "var(--red)", fontSize: 13, marginTop: 14, padding: "10px 12px", border: "1px solid var(--red)", borderRadius: 3 }}>
+        <div style={{ color: "var(--danger)", fontWeight: 600, fontSize: 14, marginTop: 14, padding: "10px 12px", border: "2px solid var(--danger)", borderRadius: 8 }}>
           {warning}
         </div>
       )}
       {children}
-      <button onClick={onSave} style={{ ...primaryBtn, marginTop: 18, background: "transparent", border: "1px solid var(--chalk)", color: "var(--chalk)" }}>
-        {saveLabel}
-      </button>
+      <div style={{ ...dashedDivider, marginTop: 18, paddingTop: 18 }}>
+        <button className="bl-press" onClick={onSave} style={primaryBtn}>
+          {saveLabel}
+        </button>
+      </div>
     </Panel>
   );
 }
@@ -356,130 +422,171 @@ function TimerModal({ wod, onClose }) {
   const finished = totalSeconds && remaining <= 0;
 
   return (
-    <div
-      onClick={onClose}
-      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 60 }}
-    >
-      <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380, width: "100%" }}>
-        <Panel style={{ padding: 28, background: "var(--bg3)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
-            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22 }}>AJASTIN</div>
-            <button onClick={onClose} style={{ background: "transparent", border: "none", color: "var(--chalk-dim)", fontSize: 18, cursor: "pointer", lineHeight: 1 }}>
-              ✕
-            </button>
-          </div>
+    <Modal title="AJASTIN" onClose={onClose} zIndex={60} maxWidth={400}>
+      {totalSeconds == null && (
+        <Field label="Kesto (min) — ei löytynyt automaattisesti WOD:sta">
+          <input
+            type="text"
+            value={manualMinutes}
+            onChange={(e) => setManualMinutes(e.target.value)}
+            placeholder="esim. 12"
+            style={inputStyle}
+          />
+        </Field>
+      )}
 
-          {totalSeconds == null && (
-            <Field label="Kesto (min) — ei löytynyt automaattisesti WOD:sta">
-              <input
-                type="text"
-                value={manualMinutes}
-                onChange={(e) => setManualMinutes(e.target.value)}
-                placeholder="esim. 12"
-                style={inputStyle}
-              />
-            </Field>
-          )}
-
-          <div
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 64,
-              textAlign: "center",
-              color: isLow ? "var(--red)" : "var(--chalk)",
-              margin: "16px 0 2px",
-            }}
-          >
-            {formatTime(remaining)}
-          </div>
-          <div style={{ textAlign: "center", color: finished ? "var(--red)" : "var(--chalk-dim)", fontSize: 12, marginBottom: 18 }}>
-            {finished ? "AIKA LOPPUI" : "jäljellä"}
-          </div>
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", marginBottom: 22 }}>
-            {!running ? (
-              <button onClick={handleStart} style={primaryBtn}>KÄYNNISTÄ</button>
-            ) : (
-              <button
-                onClick={() => setRunning(false)}
-                style={{ ...primaryBtn, background: "transparent", border: "1px solid var(--chalk)", color: "var(--chalk)" }}
-              >
-                PYSÄYTÄ
-              </button>
-            )}
-            <button
-              onClick={handleReset}
-              style={{ ...primaryBtn, background: "transparent", border: "1px solid var(--line)", color: "var(--chalk-dim)" }}
-            >
-              NOLLAA
-            </button>
-          </div>
-
-          <Field label="Äänimerkki joka">
-            {[
-              { key: "none", label: "Ei mitään" },
-              { key: "1", label: "1 min" },
-              { key: "2", label: "2 min" },
-              { key: "3", label: "3 min" },
-              { key: "custom", label: "Oma" },
-            ].map((o) => (
-              <Pill key={o.key} active={beepChoice === o.key} onClick={() => setBeepChoice(o.key)}>
-                {o.label}
-              </Pill>
-            ))}
-          </Field>
-          {beepChoice === "custom" && (
-            <Field label="Äänimerkki joka (min tai mm:ss)">
-              <input
-                type="text"
-                value={customBeepMinutes}
-                onChange={(e) => setCustomBeepMinutes(e.target.value)}
-                placeholder="esim. 5 tai 1:30"
-                style={inputStyle}
-              />
-            </Field>
-          )}
-
-          <div style={{ color: "var(--chalk-dim)", fontSize: 11, marginTop: 8, textAlign: "center" }}>
-            Pidä näyttö pystyssä ajastimen aikana — puhelimen näytön sammuminen keskeyttää ajastimen taustalla useimmilla selaimilla.
-          </div>
-        </Panel>
+      <div
+        style={{
+          fontFamily: displayFont,
+          fontWeight: 800,
+          fontSize: "min(104px, 26vw)",
+          lineHeight: 1,
+          fontVariantNumeric: "tabular-nums",
+          textAlign: "center",
+          color: isLow ? "var(--danger)" : "var(--ink)",
+          margin: "8px 0 4px",
+        }}
+      >
+        {formatTime(remaining)}
       </div>
+      <div style={{ ...labelStyle, textAlign: "center", color: finished ? "var(--danger)" : "var(--muted)", marginBottom: 20 }}>
+        {finished ? "AIKA LOPPUI" : "jäljellä"}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginBottom: 22 }}>
+        {!running ? (
+          <button className="bl-press" onClick={handleStart} style={primaryBtn}>KÄYNNISTÄ</button>
+        ) : (
+          <button onClick={() => setRunning(false)} style={{ ...secondaryBtn, minHeight: 56, fontSize: 22 }}>
+            PYSÄYTÄ
+          </button>
+        )}
+        <button onClick={handleReset} style={{ ...secondaryBtn, minHeight: 56 }}>
+          NOLLAA
+        </button>
+      </div>
+
+      <div style={{ ...dashedDivider, paddingTop: 16 }}>
+        <Field label="Äänimerkki joka">
+          {[
+            { key: "none", label: "Ei mitään" },
+            { key: "1", label: "1 min" },
+            { key: "2", label: "2 min" },
+            { key: "3", label: "3 min" },
+            { key: "custom", label: "Oma" },
+          ].map((o) => (
+            <Pill key={o.key} active={beepChoice === o.key} onClick={() => setBeepChoice(o.key)}>
+              {o.label}
+            </Pill>
+          ))}
+        </Field>
+      </div>
+      {beepChoice === "custom" && (
+        <Field label="Äänimerkki joka (min tai mm:ss)">
+          <input
+            type="text"
+            value={customBeepMinutes}
+            onChange={(e) => setCustomBeepMinutes(e.target.value)}
+            placeholder="esim. 5 tai 1:30"
+            style={inputStyle}
+          />
+        </Field>
+      )}
+
+      <div style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.5, marginTop: 8, textAlign: "center" }}>
+        Pidä näyttö pystyssä ajastimen aikana — puhelimen näytön sammuminen keskeyttää ajastimen taustalla useimmilla selaimilla.
+      </div>
+    </Modal>
+  );
+}
+
+// ---------- Alapalkin välilehdet ----------
+function TabIcon({ children }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {children}
+    </svg>
+  );
+}
+
+const TABS = [
+  {
+    key: "plan",
+    label: "Treeni",
+    icon: <path d="M2.5 12h19M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5" />,
+  },
+  {
+    key: "log",
+    label: "Loki",
+    icon: <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  },
+  {
+    key: "prs",
+    label: "Ennätykset",
+    icon: (
+      <>
+        <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
+        <path d="M16 5.5h3v1.5a3 3 0 0 1-3 3M8 5.5H5v1.5a3 3 0 0 0 3 3M12 13v4M8 20.5h8M9.5 17h5" />
+      </>
+    ),
+  },
+  {
+    key: "report",
+    label: "Raportti",
+    icon: <path d="M4 20h16M7 16.5V11M12 16.5V5.5M17 16.5V8.5" />,
+  },
+];
+
+const TAB_TITLES = { plan: "Treeni", log: "Loki", prs: "Ennätykset", report: "Raportti" };
+
+function TabBar({ tab, onChange }) {
+  return (
+    <nav className="bl-tabbar" aria-label="Päävalikko">
+      <div className="bl-tabbar-inner">
+        {TABS.map((t) => (
+          <button key={t.key} className="bl-tab" aria-current={tab === t.key ? "page" : undefined} onClick={() => onChange(t.key)}>
+            <TabIcon>{t.icon}</TabIcon>
+            {t.label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+// Päivämääräpilli yläkulmassa. Päivä lasketaan vasta selaimessa, ettei palvelimen aikavyöhyke näy.
+function DatePill() {
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    setLabel(new Date().toLocaleDateString("fi-FI", { weekday: "short", day: "numeric", month: "numeric" }));
+  }, []);
+  if (!label) return null;
+  return (
+    <div
+      style={{
+        flexShrink: 0,
+        border: "2px solid var(--ink)",
+        borderRadius: 6,
+        padding: "5px 10px 4px",
+        fontFamily: displayFont,
+        fontWeight: 700,
+        fontSize: 16,
+        letterSpacing: "0.06em",
+        textTransform: "uppercase",
+        lineHeight: 1.1,
+        background: "var(--surface)",
+      }}
+    >
+      {label}
     </div>
   );
 }
 
-function Pill({ active, onClick, children }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        fontSize: 13,
-        fontWeight: 500,
-        padding: "7px 14px",
-        marginRight: 8,
-        marginBottom: 8,
-        borderRadius: 999,
-        border: `1px solid ${active ? "var(--rust)" : "var(--line)"}`,
-        background: active ? "rgba(193,101,46,0.18)" : "transparent",
-        color: active ? "var(--rust)" : "var(--chalk-dim)",
-        cursor: "pointer",
-      }}
-    >
-      {children}
-    </button>
-  );
+// "2026-12-31..." -> "31.12.2026" ilman aikavyöhykesiirtymää
+function formatIsoDate(iso) {
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+  return `${d}.${m}.${y}`;
 }
-
-const topBarBtn = {
-  background: "transparent",
-  border: "none",
-  color: "var(--steel)",
-  cursor: "pointer",
-  fontSize: 12,
-  padding: "4px 0",
-  marginRight: 14,
-};
 
 export default function Home() {
   const [tab, setTab] = useState("plan");
@@ -870,67 +977,67 @@ export default function Home() {
     }
   }
 
+  const formStack = { marginBottom: 24 };
+  const healthGrid = { display: "flex", flexWrap: "wrap", gap: "0 12px" };
+
   return (
-    <div style={{ minHeight: "100vh", padding: "24px 16px 96px" }}>
+    <div style={{ minHeight: "100vh", padding: "16px 16px calc(var(--tabbar-h) + 96px + env(safe-area-inset-bottom, 0px))" }}>
       <div style={{ maxWidth: 780, margin: "0 auto" }}>
-        <div style={{ marginBottom: 22, display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
-          <div>
-            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 42 }}>
-              BOKSI<span style={{ color: "var(--rust)" }}>LOKI</span>
+        <header style={{ marginBottom: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+              <Logo size={40} />
+              <Wordmark size={30} />
             </div>
-            <div style={{ color: "var(--chalk-dim)", fontSize: 13 }}>WOD-generaattori, lokikirja, ennätykset sekä raportointi treenaamisen tueksi.</div>
+            <DatePill />
           </div>
-          <div style={{ fontSize: 12, color: "var(--chalk-dim)", minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}>
-            {account && <div style={{ marginBottom: 4 }}>{account.name || account.email}</div>}
-            <button onClick={() => setShowSettings(true)} style={topBarBtn}>
-              Asetukset
-            </button>
-            <button onClick={() => signOut({ callbackUrl: "/login" })} style={topBarBtn}>
-              Kirjaudu ulos
-            </button>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 12px", marginTop: 8 }}>
+            <div style={{ ...mutedText, fontSize: 13, flex: "1 1 240px" }}>
+              WOD-generaattori, lokikirja, ennätykset sekä raportointi treenaamisen tueksi.
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: 13, color: "var(--muted)", minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}>
+              {account && <span style={{ marginRight: 4 }}>{account.name || account.email}</span>}
+              <button onClick={() => setShowSettings(true)} style={textBtn}>
+                Asetukset
+              </button>
+              <button onClick={() => signOut({ callbackUrl: "/login" })} style={textBtn}>
+                Kirjaudu ulos
+              </button>
+            </div>
           </div>
-        </div>
+        </header>
 
-        <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap" }}>
-          {["plan", "log", "prs", "report"].map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              style={{
-                fontFamily: "'Bebas Neue', sans-serif",
-                fontSize: 20,
-                letterSpacing: "0.08em",
-                padding: "10px 22px",
-                background: tab === t ? "var(--rust)" : "transparent",
-                color: tab === t ? "var(--bg)" : "var(--chalk-dim)",
-                border: `1px solid ${tab === t ? "var(--rust)" : "var(--line)"}`,
-                borderRadius: 3,
-                cursor: "pointer",
-              }}
-            >
-              {{ plan: "LUO WOD", log: "LOKI", prs: "ENNÄTYKSET", report: "RAPORTTI" }[t]}
-            </button>
-          ))}
-        </div>
+        <h1
+          style={{
+            fontFamily: displayFont,
+            fontWeight: 800,
+            fontSize: 40,
+            lineHeight: 1,
+            letterSpacing: "0.01em",
+            textTransform: "uppercase",
+            margin: "14px 0 18px",
+          }}
+        >
+          {TAB_TITLES[tab]}
+        </h1>
 
-        {!loaded && <div style={{ color: "var(--chalk-dim)" }}>Ladataan…</div>}
+        {!loaded && <div style={{ color: "var(--muted)" }}>Ladataan…</div>}
 
         {loaded && tab === "plan" && (
           <div>
-            <Field label="Tila">
-              {[
-                { key: "ai", label: "Luo WOD" },
-                { key: "manual", label: "Luo oma" },
-                { key: "photo", label: "Ohjattu WOD" },
-              ].map((m) => (
-                <Pill key={m.key} active={planMode === m.key} onClick={() => setPlanMode(m.key)}>
-                  {m.label}
-                </Pill>
-              ))}
-            </Field>
+            <Segmented
+              label="Tila"
+              value={planMode}
+              onChange={setPlanMode}
+              options={[
+                { key: "ai", label: "AI" },
+                { key: "manual", label: "Käsin" },
+                { key: "photo", label: "Kuva" },
+              ]}
+            />
 
             {planMode === "ai" && (
-              <Panel style={{ padding: 20, marginBottom: 20 }}>
+              <Panel style={formStack}>
                 <Field label="Painopiste">
                   {["Voima", "Kestävyys / Metcon", "Taito", "Sekoitus"].map((f) => (
                     <Pill key={f} active={focus === f} onClick={() => setFocus(f)}>
@@ -966,77 +1073,87 @@ export default function Home() {
                     </Pill>
                   ))}
                 </Field>
-                <button onClick={generateWod} disabled={generating} style={primaryBtn}>
+                <button className="bl-press" onClick={generateWod} disabled={generating} style={{ ...primaryBtn, opacity: generating ? 0.6 : 1 }}>
                   {generating ? "LUODAAN…" : "LUO TÄMÄN PÄIVÄN WOD"}
                 </button>
                 <UsageNote usage={usage?.wod} />
-                {genError && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 10 }}>{genError}</div>}
+                {genError && <div style={errorText}>{genError}</div>}
               </Panel>
             )}
 
             {planMode === "ai" && wod && (
               <WodCard wod={wod} onSave={saveWodToLog} onOpenTimer={() => setTimerWod(wod)}>
-                <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase", marginTop: 18, marginBottom: 8 }}>
-                  Palautumisdata (kellosta/sykevyöstä, valinnainen)
+                <div style={{ ...dashedDivider, marginTop: 18, paddingTop: 14 }}>
+                  <div style={{ ...labelStyle, marginBottom: 10 }}>Palautumisdata (kellosta/sykevyöstä, valinnainen)</div>
+                  {account && !healthConsent && <HealthConsentCheckbox onAccept={acceptHealthConsent} error={consentError} />}
+                  {healthConsent && (
+                    <div style={healthGrid}>
+                      <div style={{ flex: "1 1 130px" }}>
+                        <Field label="Keskisyke"><input type="text" value={wodAvgHr} onChange={(e) => setWodAvgHr(e.target.value)} style={inputStyle} /></Field>
+                      </div>
+                      <div style={{ flex: "1 1 130px" }}>
+                        <Field label="Palautuminen"><input type="text" value={wodRecovery} onChange={(e) => setWodRecovery(e.target.value)} style={inputStyle} /></Field>
+                      </div>
+                      <div style={{ flex: "1 1 100px" }}>
+                        <Field label="Uni (h)"><input type="text" value={wodSleepHrs} onChange={(e) => setWodSleepHrs(e.target.value)} style={inputStyle} /></Field>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {account && !healthConsent && <HealthConsentCheckbox onAccept={acceptHealthConsent} error={consentError} />}
-                {healthConsent && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 10 }}>
-                    <div style={{ flex: "1 1 130px" }}>
-                      <Field label="Keskisyke"><input type="text" value={wodAvgHr} onChange={(e) => setWodAvgHr(e.target.value)} style={inputStyle} /></Field>
-                    </div>
-                    <div style={{ flex: "1 1 130px" }}>
-                      <Field label="Palautuminen"><input type="text" value={wodRecovery} onChange={(e) => setWodRecovery(e.target.value)} style={inputStyle} /></Field>
-                    </div>
-                    <div style={{ flex: "1 1 100px" }}>
-                      <Field label="Uni (h)"><input type="text" value={wodSleepHrs} onChange={(e) => setWodSleepHrs(e.target.value)} style={inputStyle} /></Field>
-                    </div>
-                  </div>
-                )}
               </WodCard>
             )}
 
             {planMode === "manual" && (
-              <Panel style={{ padding: 20, marginBottom: 20 }}>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, marginBottom: 12 }}>LUO OMA TREENI</div>
+              <Panel style={formStack}>
+                <h2 style={sectionTitle}>Luo oma treeni</h2>
                 <Field label="Treeni">
                   <textarea
                     value={manualDesc}
                     onChange={(e) => setManualDesc(e.target.value)}
                     rows={6}
                     placeholder={"Kirjoita treeni vapaasti, esim.\n21-15-9\nThruster (42,5/30 kg)\nPull-up"}
-                    style={{ ...inputStyle, fontFamily: "'JetBrains Mono', monospace", resize: "vertical" }}
+                    style={{ ...inputStyle, lineHeight: 1.45, resize: "vertical" }}
                   />
                 </Field>
                 <Field label="Tulos (valinnainen)">
                   <input type="text" value={manualResult} onChange={(e) => setManualResult(e.target.value)} style={inputStyle} />
                 </Field>
-                <button onClick={saveManualWorkout} disabled={!manualDesc.trim() || manualSaving} style={primaryBtn}>
+                <button
+                  className="bl-press"
+                  onClick={saveManualWorkout}
+                  disabled={!manualDesc.trim() || manualSaving}
+                  style={{ ...primaryBtn, opacity: !manualDesc.trim() || manualSaving ? 0.6 : 1 }}
+                >
                   {manualSaving ? "TALLENNETAAN…" : "TALLENNA LOKIIN"}
                 </button>
               </Panel>
             )}
 
             {planMode === "photo" && (
-              <Panel style={{ padding: 20, marginBottom: 20 }}>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, marginBottom: 12 }}>OHJATTU WOD — KUVAA TAULU</div>
+              <Panel style={formStack}>
+                <h2 style={sectionTitle}>Ohjattu WOD — kuvaa taulu</h2>
                 <Field label="Kuva salin liitutaulusta">
-                  <input type="file" accept="image/*" onChange={handlePhotoSelect} style={{ color: "var(--chalk-dim)", fontSize: 13 }} />
+                  <input type="file" accept="image/*" onChange={handlePhotoSelect} style={{ color: "var(--muted)" }} />
                 </Field>
                 {photoPreview && (
-                  <div style={{ marginBottom: 14 }}>
+                  <div style={{ marginBottom: 16 }}>
                     <img
                       src={photoPreview}
                       alt="Esikatselu"
-                      style={{ maxWidth: "100%", height: "auto", borderRadius: 4, border: "1px solid var(--line)", display: "block" }}
+                      style={{ maxWidth: "100%", height: "auto", borderRadius: 8, border: "2px solid var(--ink)", display: "block" }}
                     />
                   </div>
                 )}
-                <button onClick={interpretPhoto} disabled={!photoImage || photoInterpreting} style={primaryBtn}>
+                <button
+                  className="bl-press"
+                  onClick={interpretPhoto}
+                  disabled={!photoImage || photoInterpreting}
+                  style={{ ...primaryBtn, opacity: !photoImage || photoInterpreting ? 0.6 : 1 }}
+                >
                   {photoInterpreting ? "TULKITAAN…" : "TULKITSE TAULU"}
                 </button>
                 <UsageNote usage={usage?.photo} />
-                {photoError && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 10 }}>{photoError}</div>}
+                {photoError && <div style={errorText}>{photoError}</div>}
               </Panel>
             )}
 
@@ -1047,51 +1164,46 @@ export default function Home() {
                 onOpenTimer={() => setTimerWod(photoWod)}
                 warning={photoWod.epavarma ? "Kuva oli osittain epäselvä — tarkista lukemat ennen tallennusta." : null}
               >
-                <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase", marginTop: 18, marginBottom: 8 }}>
-                  Puuttuuko taulusta jokin? Lisää rivi käsin
-                </div>
-                <div style={{ marginBottom: 8 }}>
-                  {[
-                    { key: "alkulammittely", label: "Alkulämmittely" },
-                    { key: "voimaosuus", label: "Voimaosuus" },
-                    { key: "metcon", label: "Metcon" },
-                  ].map((s) => (
-                    <Pill key={s.key} active={photoExtraSection === s.key} onClick={() => setPhotoExtraSection(s.key)}>
-                      {s.label}
-                    </Pill>
-                  ))}
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-                  <input
-                    type="text"
-                    value={photoExtraLine}
-                    onChange={(e) => setPhotoExtraLine(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && addPhotoWodLine()}
-                    placeholder="esim. 10 devil's press (2x22,5 kg)"
-                    style={{ ...inputStyle, flex: "1 1 160px", minWidth: 0 }}
-                  />
-                  <button
-                    onClick={addPhotoWodLine}
-                    disabled={!photoExtraLine.trim()}
-                    style={{
-                      fontFamily: "'Bebas Neue', sans-serif",
-                      fontSize: 14,
-                      padding: "0 18px",
-                      background: "var(--rust)",
-                      color: "var(--bg)",
-                      border: "none",
-                      borderRadius: 3,
-                      cursor: "pointer",
-                      flexShrink: 0,
-                    }}
-                  >
-                    LISÄÄ
-                  </button>
+                <div style={{ ...dashedDivider, marginTop: 18, paddingTop: 14 }}>
+                  <div style={{ ...labelStyle, marginBottom: 10 }}>Puuttuuko taulusta jokin? Lisää rivi käsin</div>
+                  <div style={{ marginBottom: 4 }}>
+                    {[
+                      { key: "alkulammittely", label: "Alkulämmittely" },
+                      { key: "voimaosuus", label: "Voimaosuus" },
+                      { key: "metcon", label: "Metcon" },
+                    ].map((s) => (
+                      <Pill key={s.key} active={photoExtraSection === s.key} onClick={() => setPhotoExtraSection(s.key)}>
+                        {s.label}
+                      </Pill>
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+                    <input
+                      type="text"
+                      value={photoExtraLine}
+                      onChange={(e) => setPhotoExtraLine(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addPhotoWodLine()}
+                      placeholder="esim. 10 devil's press (2x22,5 kg)"
+                      style={{ ...inputStyle, flex: "1 1 160px", minWidth: 0 }}
+                    />
+                    <button
+                      onClick={addPhotoWodLine}
+                      disabled={!photoExtraLine.trim()}
+                      style={{
+                        ...secondaryBtn,
+                        minHeight: 44,
+                        flexShrink: 0,
+                        opacity: !photoExtraLine.trim() ? 0.6 : 1,
+                      }}
+                    >
+                      LISÄÄ
+                    </button>
+                  </div>
                 </div>
               </WodCard>
             )}
 
-<GlossaryPanel
+            <GlossaryPanel
               title="CROSSFIT-SANASTO"
               teaser="Uusi CrossFitissä? Tarkista mitä For Time, AMRAP, EMOM ja muut lyhenteet tarkoittavat."
               items={wodFormats}
@@ -1106,8 +1218,8 @@ export default function Home() {
 
         {loaded && tab === "log" && (
           <div>
-            <Panel style={{ padding: 20, marginBottom: 20 }}>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, marginBottom: 12 }}>LISÄÄ MERKINTÄ</div>
+            <Panel style={formStack}>
+              <h2 style={sectionTitle}>Lisää merkintä</h2>
               <Field label="Päivämäärä">
                 <input type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)} style={dateInputStyle} />
               </Field>
@@ -1122,7 +1234,7 @@ export default function Home() {
               </Field>
               {account && !healthConsent && <HealthConsentCheckbox onAccept={acceptHealthConsent} error={consentError} />}
               {healthConsent && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                <div style={healthGrid}>
                   <div style={{ flex: "1 1 130px" }}>
                     <Field label="Keskisyke"><input type="text" value={logAvgHr} onChange={(e) => setLogAvgHr(e.target.value)} style={inputStyle} /></Field>
                   </div>
@@ -1137,51 +1249,77 @@ export default function Home() {
                   </div>
                 </div>
               )}
-              <button onClick={addLogEntry} style={{ ...primaryBtn, marginTop: 10 }}>LISÄÄ</button>
+              <button className="bl-press" onClick={addLogEntry} style={{ ...primaryBtn, marginTop: 6 }}>LISÄÄ</button>
             </Panel>
 
-            {workouts.map((w) => (
-              <Panel
-                key={w.id}
-                style={{ padding: 16, marginBottom: 10, cursor: "pointer" }}
-                onClick={() => setSelectedWorkout(w)}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "var(--chalk-dim)" }}>
-                      {new Date(w.date).toISOString().slice(0, 10)}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 14,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {w.desc}
-                    </div>
-                    {w.result && <div style={{ color: "var(--rust)" }}>Tulos: {w.result}</div>}
-                  </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteEntry(w.id);
+            {workouts.length > 0 && (
+              <Panel style={{ padding: "2px 18px" }}>
+                {workouts.map((w, i) => (
+                  <div
+                    key={w.id}
+                    onClick={() => setSelectedWorkout(w)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      padding: "12px 0",
+                      borderTop: i === 0 ? "none" : "2px solid var(--ink)",
+                      cursor: "pointer",
                     }}
-                    style={{ background: "transparent", border: "none", color: "var(--chalk-dim)", cursor: "pointer", flexShrink: 0 }}
                   >
-                    Poista
-                  </button>
-                </div>
+                    <DateTile date={new Date(w.date).toISOString().slice(0, 10)} />
+                    <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: 15,
+                          fontWeight: 500,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {w.desc}
+                      </div>
+                      {w.result && (
+                        <div style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0 }}>
+                          <span style={{ ...labelStyle, fontSize: 13, flexShrink: 0 }}>Tulos</span>
+                          <span
+                            style={{
+                              fontFamily: displayFont,
+                              fontWeight: 800,
+                              fontSize: 26,
+                              lineHeight: 1.1,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              minWidth: 0,
+                            }}
+                          >
+                            {w.result}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteEntry(w.id);
+                      }}
+                      style={{ ...textBtn, color: "var(--danger)", flexShrink: 0 }}
+                    >
+                      Poista
+                    </button>
+                  </div>
+                ))}
               </Panel>
-            ))}
+            )}
           </div>
         )}
 
         {loaded && tab === "prs" && (
           <div>
-            <Panel style={{ padding: 20, marginBottom: 20 }}>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, marginBottom: 12 }}>LISÄÄ ENNÄTYS</div>
+            <Panel style={formStack}>
+              <h2 style={sectionTitle}>Lisää ennätys</h2>
               <Field label="Liikkeen nimi">
                 <input
                   type="text"
@@ -1222,30 +1360,30 @@ export default function Home() {
                   />
                 </Field>
               </div>
-              <button onClick={addPr} style={primaryBtn}>TALLENNA</button>
-              {prError && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 10 }}>{prError}</div>}
+              <button className="bl-press" onClick={addPr} style={primaryBtn}>TALLENNA</button>
+              {prError && <div style={errorText}>{prError}</div>}
             </Panel>
 
             {Object.keys(prs).length === 0 ? (
-              <div style={{ color: "var(--chalk-dim)", fontSize: 14 }}>
+              <div style={{ ...mutedText, fontSize: 15 }}>
                 Ei vielä ennätyksiä. Lisää ensimmäinen liike yllä olevalla lomakkeella.
               </div>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 14 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))", gap: 20 }}>
                 {Object.entries(prs).map(([label, data]) => {
                   const sorted = [...data.history].sort((a, b) => (a.date < b.date ? 1 : -1));
                   const latest = sorted[0];
                   return (
-                    <Panel key={label} style={{ padding: 16 }}>
-                      <div style={{ fontSize: 13, color: "var(--chalk-dim)" }}>{label}</div>
-                      <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 26, color: "var(--red)" }}>
+                    <Panel key={label}>
+                      <div style={{ ...labelStyle, color: "var(--ink)", fontSize: 17, overflowWrap: "anywhere" }}>{label}</div>
+                      <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 32, lineHeight: 1.05, marginTop: 2 }}>
                         {latest ? `${latest.value} ${data.unit}` : "—"}
                       </div>
                       {data.history.length > 1 && (
-                        <div style={{ height: 50 }}>
+                        <div style={{ height: 50, marginTop: 6 }}>
                           <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={data.history.map((h, i) => ({ ...h, i, v: Number(String(h.value).replace(",", ".")) }))}>
-                              <Line type="monotone" dataKey="v" stroke="var(--steel)" dot={false} strokeWidth={2} />
+                              <Line type="monotone" dataKey="v" stroke="var(--accent)" dot={false} strokeWidth={2.5} />
                             </LineChart>
                           </ResponsiveContainer>
                         </div>
@@ -1274,8 +1412,8 @@ export default function Home() {
 
         {loaded && tab === "report" && (
           <div>
-            <Panel style={{ padding: 20, marginBottom: 20 }}>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, marginBottom: 4 }}>KEHITYSRAPORTTI</div>
+            <Panel style={formStack}>
+              <h2 style={sectionTitle}>Kehitysraportti</h2>
               <Field label="Tarkastelujakso">
                 {[1, 2, 3].map((m) => (
                   <Pill key={m} active={reportRange === m} onClick={() => setReportRange(m)}>
@@ -1283,21 +1421,22 @@ export default function Home() {
                   </Pill>
                 ))}
               </Field>
-              <button onClick={generateReport} disabled={reportLoading} style={primaryBtn}>
+              <button className="bl-press" onClick={generateReport} disabled={reportLoading} style={{ ...primaryBtn, opacity: reportLoading ? 0.6 : 1 }}>
                 {reportLoading ? "ANALYSOIDAAN…" : "LUO RAPORTTI"}
               </button>
               <UsageNote usage={usage?.report} />
-              {reportError && <div style={{ color: "var(--red)", fontSize: 13, marginTop: 10 }}>{reportError}</div>}
+              {reportError && <div style={errorText}>{reportError}</div>}
             </Panel>
             {report && (
-              <Panel style={{ padding: 22, background: "var(--bg3)" }}>
-                <div style={{ fontSize: 12, color: "var(--chalk-dim)", marginBottom: 12 }}>
-                  {report.currentCount} treeniä tarkastelujaksolla (edellisellä {report.previousCount})
+              <Panel>
+                <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "0 10px", marginBottom: 14 }}>
+                  <span style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 44, lineHeight: 1, color: "var(--accent)" }}>{report.currentCount}</span>
+                  <span style={{ ...mutedText }}>treeniä tarkastelujaksolla (edellisellä {report.previousCount})</span>
                 </div>
                 {["yhteenveto", "vahvuudet", "huomiot", "suositus"].map((k) => (
-                  <div key={k} style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: 11, textTransform: "uppercase", color: "var(--rust)" }}>{k}</div>
-                    <div style={{ fontSize: 14 }}>{report[k]}</div>
+                  <div key={k} style={{ ...dashedDivider, paddingTop: 12, marginBottom: 14 }}>
+                    <div style={{ ...labelStyle, color: "var(--ink)", fontSize: 16, marginBottom: 4 }}>{k}</div>
+                    <div style={{ fontSize: 15, lineHeight: 1.55 }}>{report[k]}</div>
                   </div>
                 ))}
               </Panel>
@@ -1306,87 +1445,50 @@ export default function Home() {
         )}
 
         <div style={{ textAlign: "center", marginTop: 30 }}>
-          <a href="/tietosuoja" style={{ color: "var(--chalk-dim)", fontSize: 12 }}>Tietosuoja</a>
+          <a href="/tietosuoja" style={{ display: "inline-block", lineHeight: "44px", fontSize: 14 }}>Tietosuoja</a>
         </div>
       </div>
 
       {selectedWorkout && (
-        <div
-          onClick={() => setSelectedWorkout(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.6)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 20,
-            zIndex: 50,
-          }}
-        >
-          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560, width: "100%" }}>
-            <Panel style={{ padding: 24, background: "var(--bg3)", maxHeight: "80vh", overflowY: "auto" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "var(--chalk-dim)" }}>
-                  {new Date(selectedWorkout.date).toISOString().slice(0, 10)}
-                </div>
-                <button
-                  onClick={() => setSelectedWorkout(null)}
-                  style={{ background: "transparent", border: "none", color: "var(--chalk-dim)", fontSize: 18, cursor: "pointer", lineHeight: 1 }}
-                >
-                  ✕
-                </button>
+        <Modal title={formatIsoDate(new Date(selectedWorkout.date).toISOString())} onClose={() => setSelectedWorkout(null)} zIndex={50} maxWidth={560}>
+          <div style={{ fontSize: 17, fontWeight: 500, lineHeight: 1.45, marginBottom: 14, whiteSpace: "pre-wrap" }}>{selectedWorkout.desc}</div>
+
+          {selectedWorkout.result && (
+            <div style={{ ...dashedDivider, paddingTop: 12, marginBottom: 12 }}>
+              <div style={labelStyle}>Tulos</div>
+              <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 30, lineHeight: 1.1, overflowWrap: "anywhere" }}>{selectedWorkout.result}</div>
+            </div>
+          )}
+
+          {selectedWorkout.notes && (
+            <div style={{ ...dashedDivider, paddingTop: 12, marginBottom: 12 }}>
+              <div style={labelStyle}>Muistiinpanot</div>
+              <div style={{ fontSize: 15, lineHeight: 1.5, fontStyle: "italic", whiteSpace: "pre-wrap" }}>{selectedWorkout.notes}</div>
+            </div>
+          )}
+
+          {(selectedWorkout.avgHr || selectedWorkout.recovery || selectedWorkout.hrv || selectedWorkout.sleepHrs) && (
+            <div style={{ ...dashedDivider, paddingTop: 12 }}>
+              <div style={{ ...labelStyle, marginBottom: 6 }}>Mittarit</div>
+              <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 18, letterSpacing: "0.03em", display: "flex", gap: "4px 16px", flexWrap: "wrap" }}>
+                {selectedWorkout.avgHr && <span>Keskisyke {selectedWorkout.avgHr}</span>}
+                {selectedWorkout.recovery && <span>Palautuminen {selectedWorkout.recovery}</span>}
+                {selectedWorkout.hrv && <span>HRV {selectedWorkout.hrv}ms</span>}
+                {selectedWorkout.sleepHrs && <span>Uni {selectedWorkout.sleepHrs}h</span>}
               </div>
+            </div>
+          )}
 
-              <div style={{ fontSize: 16, marginBottom: 14, whiteSpace: "pre-wrap" }}>{selectedWorkout.desc}</div>
-
-              {selectedWorkout.result && (
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase" }}>Tulos</div>
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 15, color: "var(--rust)" }}>{selectedWorkout.result}</div>
-                </div>
-              )}
-
-              {selectedWorkout.notes && (
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase" }}>Muistiinpanot</div>
-                  <div style={{ fontSize: 14, fontStyle: "italic", whiteSpace: "pre-wrap" }}>{selectedWorkout.notes}</div>
-                </div>
-              )}
-
-              {(selectedWorkout.avgHr || selectedWorkout.recovery || selectedWorkout.hrv || selectedWorkout.sleepHrs) && (
-                <div>
-                  <div style={{ fontSize: 11, color: "var(--chalk-dim)", textTransform: "uppercase", marginBottom: 6 }}>Mittarit</div>
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "var(--steel)", display: "flex", gap: 14, flexWrap: "wrap" }}>
-                    {selectedWorkout.avgHr && <span>Keskisyke {selectedWorkout.avgHr}</span>}
-                    {selectedWorkout.recovery && <span>Palautuminen {selectedWorkout.recovery}</span>}
-                    {selectedWorkout.hrv && <span>HRV {selectedWorkout.hrv}ms</span>}
-                    {selectedWorkout.sleepHrs && <span>Uni {selectedWorkout.sleepHrs}h</span>}
-                  </div>
-                </div>
-              )}
-
-              <button
-                onClick={() => {
-                  deleteEntry(selectedWorkout.id);
-                  setSelectedWorkout(null);
-                }}
-                style={{
-                  marginTop: 20,
-                  background: "transparent",
-                  border: "1px solid var(--line)",
-                  color: "var(--red)",
-                  fontSize: 12,
-                  padding: "8px 14px",
-                  borderRadius: 3,
-                  cursor: "pointer",
-                }}
-              >
-                Poista merkintä
-              </button>
-            </Panel>
-          </div>
-        </div>
+          <button
+            onClick={() => {
+              deleteEntry(selectedWorkout.id);
+              setSelectedWorkout(null);
+            }}
+            style={{ ...secondaryBtn, color: "var(--danger)", marginTop: 20 }}
+          >
+            Poista merkintä
+          </button>
+        </Modal>
       )}
 
       {timerWod && <TimerModal wod={timerWod} onClose={() => setTimerWod(null)} />}
@@ -1396,6 +1498,8 @@ export default function Home() {
       )}
 
       <FeedbackButton page={tab} />
+
+      <TabBar tab={tab} onChange={setTab} />
     </div>
   );
 }
@@ -1404,31 +1508,29 @@ function PrEntryRow({ entry, unit, editing, onEdit, onCancel, onSave, onDelete }
   const [date, setDate] = useState(entry.date);
   const [value, setValue] = useState(entry.value);
 
+  const rowStyle = { borderTop: "2px solid var(--ink)", padding: "10px 0" };
+
   if (editing) {
     return (
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8, alignItems: "center" }}>
+      <div style={{ ...rowStyle, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <input
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          style={{ ...dateInputStyle, padding: "6px 8px", fontSize: 12, flex: "1 1 140px", minWidth: 0 }}
+          aria-label="Päivämäärä"
+          style={{ ...dateInputStyle, flex: "1 1 150px", minWidth: 0 }}
         />
         <input
           type="text"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          style={{ ...inputStyle, padding: "6px 8px", fontSize: 12, width: 70, flex: "0 0 auto" }}
+          aria-label="Arvo"
+          style={{ ...inputStyle, width: 90, flex: "0 0 auto" }}
         />
-        <button
-          onClick={() => onSave(date, value)}
-          style={{ background: "var(--rust)", border: "none", color: "var(--bg)", fontSize: 12, padding: "6px 10px", borderRadius: 3, cursor: "pointer" }}
-        >
+        <button onClick={() => onSave(date, value)} style={{ ...primaryBtn, minHeight: 44, fontSize: 18, padding: "0 16px", boxShadow: "none" }}>
           OK
         </button>
-        <button
-          onClick={onCancel}
-          style={{ background: "transparent", border: "1px solid var(--line)", color: "var(--chalk-dim)", fontSize: 12, padding: "6px 10px", borderRadius: 3, cursor: "pointer" }}
-        >
+        <button onClick={onCancel} style={{ ...secondaryBtn, minHeight: 44, fontSize: 16 }}>
           Peru
         </button>
       </div>
@@ -1436,23 +1538,21 @@ function PrEntryRow({ entry, unit, editing, onEdit, onCancel, onSave, onDelete }
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        fontSize: 12,
-        fontFamily: "'JetBrains Mono', monospace",
-        color: "var(--chalk-dim)",
-        marginTop: 6,
-      }}
-    >
-      <span>{entry.date} — {entry.value} {unit}</span>
-      <span style={{ display: "flex", gap: 8 }}>
-        <button onClick={onEdit} style={{ background: "transparent", border: "none", color: "var(--steel)", cursor: "pointer", fontSize: 12 }}>
+    <div style={{ ...rowStyle, display: "flex", alignItems: "center", gap: 10 }}>
+      <DateTile date={entry.date} />
+      <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+        <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 24, lineHeight: 1, overflowWrap: "anywhere" }}>
+          {entry.value} <span style={{ fontSize: 16, fontWeight: 700 }}>{unit}</span>
+        </div>
+        <div aria-hidden="true" style={{ fontSize: 13, color: "var(--muted)", marginTop: 2 }}>
+          {String(entry.date).slice(0, 4)}
+        </div>
+      </div>
+      <span style={{ display: "flex", flexShrink: 0 }}>
+        <button onClick={onEdit} style={textBtn}>
           Muokkaa
         </button>
-        <button onClick={onDelete} style={{ background: "transparent", border: "none", color: "var(--red)", cursor: "pointer", fontSize: 12 }}>
+        <button onClick={onDelete} style={{ ...textBtn, color: "var(--danger)" }}>
           Poista
         </button>
       </span>
