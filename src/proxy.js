@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { isDemoMode, demoResponse } from "@/lib/demoMode";
 
 // Next.js 16: middleware.js on nimeltään proxy.js (sama toiminta).
 // Tämä on vain etuovi - jokainen API-reitti tarkistaa käyttäjän itse tietokannasta (getCurrentUser).
@@ -12,6 +13,8 @@ function isPublic(pathname) {
 
 export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
+  // Demotila (DEMO_MODE=1, ei koskaan tuotannossa): ei kirjautumista, keksitty data. Ks. lib/demoMode.js
+  if (isDemoMode()) return demoResponse(request);
   if (isPublic(pathname)) return NextResponse.next();
 
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
