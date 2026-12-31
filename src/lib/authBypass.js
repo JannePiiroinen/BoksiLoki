@@ -5,7 +5,8 @@
 // Huom. kuka tahansa esikatselulinkin tietävä näkee tämän käyttäjän datan - pidä Vercelin
 // Deployment Protection päällä esikatseluille.
 export function isAuthDisabled() {
-  return process.env.AUTH_DISABLED === "1" && process.env.VERCEL_ENV !== "production";
+  const value = String(process.env.AUTH_DISABLED || "").trim().toLowerCase();
+  return ["1", "true", "yes", "on"].includes(value) && process.env.VERCEL_ENV !== "production";
 }
 
 export function fixedUserEmails() {
