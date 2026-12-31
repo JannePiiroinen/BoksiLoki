@@ -17,7 +17,7 @@ export default function LoginButton({ callbackUrl }) {
   }
 
   return (
-    <button onClick={login} disabled={loading} style={{ ...primaryBtn, width: "100%", opacity: loading ? 0.7 : 1 }}>
+    <button className="bl-press" onClick={login} disabled={loading} style={{ ...primaryBtn, width: "100%", opacity: loading ? 0.7 : 1 }}>
       {loading ? "ODOTA…" : "Kirjaudu Googlella"}
     </button>
   );

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { isAuthDisabled } from "@/lib/authBypass";
 
 // Next.js 16: middleware.js on nimeltään proxy.js (sama toiminta).
 // Tämä on vain etuovi - jokainen API-reitti tarkistaa käyttäjän itse tietokannasta (getCurrentUser).
@@ -12,6 +13,11 @@ function isPublic(pathname) {
 
 export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
+  // Kirjautuminen toistaiseksi pois käytöstä. Palautus: LOGIN_ENABLED = true tiedostossa lib/authBypass.js
+  if (isAuthDisabled()) {
+    if (pathname === "/login") return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.next();
+  }
   if (isPublic(pathname)) return NextResponse.next();
 
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
