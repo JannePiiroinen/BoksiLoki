@@ -13,7 +13,7 @@ function isPublic(pathname) {
 
 export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
-  // Kirjautumisen ohitus (AUTH_DISABLED=1, ei koskaan tuotannossa). Ks. lib/authBypass.js
+  // Kirjautuminen toistaiseksi pois käytöstä. Palautus: LOGIN_ENABLED = true tiedostossa lib/authBypass.js
   if (isAuthDisabled()) {
     if (pathname === "/login") return NextResponse.redirect(new URL("/", request.url));
     return NextResponse.next();
